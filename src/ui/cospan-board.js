@@ -233,12 +233,22 @@ const CospanBoard = (function () {
       '<rect x="3" y="12" width="7" height="1"/><rect x="3" y="13" width="8" height="1"/>' +
       '<rect x="4" y="14" width="3" height="1"/><rect x="9" y="14" width="3" height="1"/></g></svg>',
     flow:
-      '<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
-      '<g fill="#4C46CC"><rect x="1" y="6" width="3" height="4"/></g>' +
-      '<g fill="#6C73D8"><rect x="4" y="7" width="2" height="2"/><rect x="6" y="3" width="1" height="10"/></g>' +
-      '<g fill="#00C48C"><rect x="7" y="3" width="2" height="2"/><rect x="9" y="2" width="3" height="4"/></g>' +
-      '<g fill="#00B4FF"><rect x="7" y="11" width="2" height="2"/><rect x="9" y="10" width="3" height="4"/></g>' +
-      '<g fill="#F6912E"><rect x="12" y="4" width="1" height="8"/><rect x="13" y="6" width="3" height="4"/></g></svg>',
+      '<svg width="16" height="16" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">' +
+      '<g fill="#3B35B5"><rect x="3" y="1" width="14" height="1"/><rect x="2" y="2" width="16" height="1"/>' +
+      '<rect x="0" y="3" width="20" height="14"/><rect x="1" y="17" width="18" height="1"/>' +
+      '<rect x="2" y="18" width="16" height="1"/><rect x="3" y="19" width="14" height="1"/></g>' +
+      '<g fill="#4C46CC"><rect x="3" y="0" width="14" height="1"/><rect x="2" y="1" width="1" height="1"/>' +
+      '<rect x="17" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/>' +
+      '<rect x="18" y="2" width="1" height="1"/></g>' +
+      '<g fill="#00C48C"><rect x="8" y="4" width="4" height="2"/><rect x="7" y="5" width="6" height="2"/>' +
+      '<rect x="6" y="6" width="3" height="2"/><rect x="11" y="6" width="3" height="2"/>' +
+      '<rect x="5" y="7" width="3" height="2"/><rect x="12" y="7" width="2" height="2"/></g>' +
+      '<g fill="#00B4FF"><rect x="5" y="11" width="3" height="2"/><rect x="12" y="11" width="2" height="2"/>' +
+      '<rect x="6" y="12" width="3" height="2"/><rect x="11" y="12" width="3" height="2"/>' +
+      '<rect x="7" y="13" width="6" height="2"/><rect x="8" y="14" width="4" height="2"/></g>' +
+      '<g fill="#FFFFFF"><rect x="3" y="8" width="2" height="4"/><rect x="2" y="9" width="4" height="2"/></g>' +
+      '<g fill="#FFE03D"><rect x="14" y="6" width="1" height="8"/><rect x="15" y="7" width="1" height="6"/>' +
+      '<rect x="13" y="8" width="4" height="4"/><rect x="17" y="9" width="1" height="2"/></g></svg>',
   };
 
   const QUERY_GLYPH_SVG = pixelRowsSvg(

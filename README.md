@@ -82,9 +82,11 @@ Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the u
 
   _Once a multi-step loop like this becomes part of your daily routine, codify it as a reusable [`cospan-flow`](#cospan-flow) module instead of re-prompting every step._
 
-## cospan-flow
+## <img src="assets/icons/cospan-flow-pixel.svg" width="22" height="22" alt=""> cospan-flow
 
 When a cross-harness routine repeats every day (implement → independent review → simplify → PR), **`cospan-flow`** lets you write it once as a plain `.mjs` module with zero runtime dependencies. Flows execute detached out-of-process, keep your host context window clean, and append a stage-timing bottleneck profile to every run.
+
+![Animated cospan-flow demo: /cospan-flow runs dev/flow.mjs out-of-process across parallel synthesize, a 2-round refine rework loop, and returns a compact stage profile](assets/cuj-cospan-flow.svg)
 
 ```js
 // .cospan/flows/dev/flow.mjs
