@@ -86,7 +86,7 @@ https://github.com/user-attachments/assets/43384bfd-ca36-4d6b-9074-84ca5257cc20
 
 当某套跨客户端配合每周都要重复跑（比如“写代码 → 独立模型查硬伤 → 精简复核 → 提 PR”），**`cospan-flow`** 允许直接用纯 `.mjs` 模块把它固化下来（零运行时依赖）。工作流在后台独立进程执行，不占主对话上下文，跑完自动附带各阶段耗时与瓶颈摘要。
 
-![cospan-flow 动态演示：Claude Sonnet 在后台独立运行 dev/flow.mjs，逐行驱动 Gemini 4 Hydrogen 开发与 GPT-6.2-Sol 双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-cospan-flow.svg)
+![cospan-flow 动态演示：在桌面编程应用内敲入 /cospan-flow 后台独立派发 dev/flow.mjs，逐行驱动 Gemini 4 Hydrogen 开发与 GPT-6.2-Sol 双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-cospan-flow.svg)
 
 ```js
 // .cospan/flows/dev/flow.mjs

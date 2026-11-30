@@ -86,7 +86,7 @@ Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the u
 
 When a cross-harness routine repeats every day (implement → independent review → simplify → PR), **`cospan-flow`** lets you write it once as a plain `.mjs` module with zero runtime dependencies. Flows execute detached out-of-process, keep your host context window clean, and append a stage-timing bottleneck profile to every run.
 
-![Animated cospan-flow demo: Claude Sonnet runs dev/flow.mjs detached across Gemini 4 Hydrogen and GPT-6.2-Sol, rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-cospan-flow.svg)
+![Animated cospan-flow demo: launch dev/flow.mjs detached from your coding app across Gemini 4 Hydrogen and GPT-6.2-Sol, rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-cospan-flow.svg)
 
 ```js
 // .cospan/flows/dev/flow.mjs

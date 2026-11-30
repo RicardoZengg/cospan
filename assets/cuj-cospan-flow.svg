@@ -1,16 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 468" width="920" height="468" role="img" aria-label="Animated cospan-flow demo: Claude Sonnet launches .cospan/flows/dev/flow.mjs detached, stepping through Gemini 4 Hydrogen dev, a 2-round GPT-6.2-Sol refine rework loop, and PR creation while rendering a live proportional swimlane TRACE and bottleneck PROFILE">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 468" width="920" height="468" role="img" aria-label="Animated cospan-flow demo: trigger .cospan/flows/dev/flow.mjs from the sleek Cospan product composer, watch Gemini 4 Hydrogen and GPT-6.2-Sol step through a 2-round refine loop, and inspect the proportional swimlane TRACE and bottleneck PROFILE">
   <style>
     .curtain { animation: type-move 16s infinite, curtain-vis 16s infinite; }
-    .cursor-top { animation: blink 0.65s step-end infinite; }
+    .caret   { animation: caret-type 16s infinite; }
     .spin-dot { animation: pulse-dot 0.9s ease-in-out infinite; }
-    .enter-pill { animation: enter-flash 16s infinite; }
+    .bob-a { animation: bob 2.2s ease-in-out infinite; }
+    .bob-b { animation: bob 2.2s ease-in-out 0.35s infinite; }
+    .bob-c { animation: bob 2.2s ease-in-out 0.7s infinite; }
+    .bob-d { animation: bob 2.2s ease-in-out 1.05s infinite; }
 
-    /* Host terminal states */
-    .h-started { animation: vis-10 16s infinite; }
-    .h-chip-run { animation: win-10-74 16s infinite; }
-    .h-chip-done { animation: vis-74 16s infinite; }
-    .h-unblocked { animation: vis-14 16s infinite; }
-    .h-wakeup { animation: vis-75 16s infinite; }
+    /* Product App Shell states */
+    .app-ready { animation: win-0-10 16s infinite; }
+    .app-disp  { animation: win-10-74 16s infinite; }
+    .app-done  { animation: vis-74 16s infinite; }
+
+    .btn-send  { animation: win-0-10 16s infinite; }
+    .btn-sent  { animation: vis-10 16s infinite; }
+    .comp-ring-active { animation: vis-10 16s infinite; }
+    .hand-cursor { animation: hand-click 16s infinite; }
+
+    .app-idle-row { animation: win-0-10 16s infinite; }
+    .app-run-row  { animation: win-10-74 16s infinite; }
+    .app-wake-row { animation: vis-74 16s infinite; }
 
     /* Bridge packets */
     .pkt-dispatch { animation: fly-dispatch 16s infinite; }
@@ -27,7 +37,7 @@
     .hl-review { animation: win-29-64 16s infinite; }
     .hl-pr     { animation: win-64-73 16s infinite; }
 
-    /* Code line brightness (dimmed while another line executes; full bright at start and settled) */
+    /* Code line brightness */
     .cl-base   { animation: dim-10-73 16s infinite; }
     .cl-init   { animation: bright-init 16s infinite; }
     .cl-dev    { animation: bright-dev 16s infinite; }
@@ -68,30 +78,41 @@
     /* Profile bottleneck bar */
     .prof-row  { animation: vis-73 16s infinite; }
 
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes caret-type {
+      0%, 8.3% { opacity: 1; animation-timing-function: step-end; }
+      8.4%, 8.9% { opacity: 0; animation-timing-function: step-end; }
+      9.0%, 100% { opacity: 1; }
+    }
     @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.28; } }
+    @keyframes bob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2px); } }
 
     @keyframes type-move {
-      0%, 2.5% { transform: translateX(0px); animation-timing-function: steps(26, end); }
-      9.0%, 96.2% { transform: translateX(174px); animation-timing-function: step-end; }
+      0%, 1.4% { transform: translateX(0px); animation-timing-function: steps(32, end); }
+      7.6%, 96.2% { transform: translateX(221px); animation-timing-function: step-end; }
       96.8%, 100% { transform: translateX(0px); }
     }
     @keyframes curtain-vis {
-      0%, 10.0% { opacity: 1; animation-timing-function: step-end; }
-      10.1%, 96.6% { opacity: 0; animation-timing-function: step-end; }
+      0%, 9.6% { opacity: 1; animation-timing-function: step-end; }
+      9.7%, 96.6% { opacity: 0; animation-timing-function: step-end; }
       96.8%, 100% { opacity: 1; }
     }
-    @keyframes enter-flash {
-      0%, 8.8% { opacity: 0; }
-      9.0%, 11.2% { opacity: 1; }
-      11.8%, 100% { opacity: 0; }
+
+    /* Pixel hand cursor glides to Send button (324, 146), clicks at 9.6%, fades out cleanly */
+    @keyframes hand-click {
+      0%, 6.5% { opacity: 0; transform: translate(338px, 192px) scale(1); }
+      7.5% { opacity: 1; transform: translate(334px, 180px) scale(1); }
+      9.2% { opacity: 1; transform: translate(322px, 147px) scale(1); }
+      9.7% { opacity: 1; transform: translate(322px, 148px) scale(0.9); }
+      10.4% { opacity: 1; transform: translate(322px, 147px) scale(1); }
+      12.5% { opacity: 1; transform: translate(328px, 156px) scale(1); }
+      14.0%, 100% { opacity: 0; transform: translate(334px, 168px) scale(1); }
     }
 
-    @keyframes win-0-10  { 0%, 9.8% { opacity: 1; } 10.3%, 96.5% { opacity: 0; } 97.2%, 100% { opacity: 1; } }
+    @keyframes win-0-10  { 0%, 9.6% { opacity: 1; } 10.0%, 96.5% { opacity: 0; } 97.2%, 100% { opacity: 1; } }
     @keyframes win-0-14  { 0%, 13.8% { opacity: 1; } 14.3%, 96.5% { opacity: 0; } 97.2%, 100% { opacity: 1; } }
-    @keyframes win-10-14 { 0%, 10.0% { opacity: 0; } 10.5%, 13.8% { opacity: 1; } 14.3%, 100% { opacity: 0; } }
-    @keyframes win-10-73 { 0%, 10.0% { opacity: 0; } 10.5%, 72.8% { opacity: 1; } 73.4%, 100% { opacity: 0; } }
-    @keyframes win-10-74 { 0%, 10.2% { opacity: 0; } 10.8%, 73.8% { opacity: 1; } 74.4%, 100% { opacity: 0; } }
+    @keyframes win-10-14 { 0%, 9.8% { opacity: 0; } 10.3%, 13.8% { opacity: 1; } 14.3%, 100% { opacity: 0; } }
+    @keyframes win-10-73 { 0%, 9.8% { opacity: 0; } 10.3%, 72.8% { opacity: 1; } 73.4%, 100% { opacity: 0; } }
+    @keyframes win-10-74 { 0%, 9.8% { opacity: 0; } 10.3%, 73.8% { opacity: 1; } 74.4%, 100% { opacity: 0; } }
     @keyframes win-14-29 { 0%, 13.8% { opacity: 0; } 14.3%, 28.8% { opacity: 1; } 29.3%, 100% { opacity: 0; } }
     @keyframes win-29-40 { 0%, 28.8% { opacity: 0; } 29.3%, 39.8% { opacity: 1; } 40.3%, 100% { opacity: 0; } }
     @keyframes win-29-64 { 0%, 28.8% { opacity: 0; } 29.3%, 63.8% { opacity: 1; } 64.3%, 100% { opacity: 0; } }
@@ -99,8 +120,7 @@
     @keyframes win-55-65 { 0%, 54.8% { opacity: 0; } 55.3%, 64.8% { opacity: 1; } 65.3%, 100% { opacity: 0; } }
     @keyframes win-64-73 { 0%, 63.8% { opacity: 0; } 64.3%, 72.8% { opacity: 1; } 73.4%, 100% { opacity: 0; } }
 
-    @keyframes vis-10 { 0%, 10.0% { opacity: 0; } 10.6%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
-    @keyframes vis-14 { 0%, 13.8% { opacity: 0; } 14.4%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
+    @keyframes vis-10 { 0%, 9.6% { opacity: 0; } 10.1%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
     @keyframes vis-18 { 0%, 17.5% { opacity: 0; } 18.5%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
     @keyframes vis-29 { 0%, 28.5% { opacity: 0; } 29.2%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
     @keyframes vis-33 { 0%, 32.5% { opacity: 0; } 33.5%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
@@ -114,10 +134,8 @@
     @keyframes vis-65 { 0%, 64.8% { opacity: 0; } 65.4%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
     @keyframes vis-68 { 0%, 67.5% { opacity: 0; } 68.5%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
     @keyframes vis-73 { 0%, 72.8% { opacity: 0; } 73.6%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
-    @keyframes vis-74 { 0%, 73.8% { opacity: 0; } 74.5%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
-    @keyframes vis-75 { 0%, 74.6% { opacity: 0; } 75.5%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
+    @keyframes vis-74 { 0%, 73.8% { opacity: 0; } 74.6%, 96.5% { opacity: 1; } 97.2%, 100% { opacity: 0; } }
 
-    /* Code line focus dimming */
     @keyframes dim-10-73 {
       0%, 9.8% { opacity: 0.55; }
       10.4%, 72.8% { opacity: 0.36; }
@@ -151,7 +169,6 @@
       97.2%, 100% { opacity: 0.42; }
     }
 
-    /* Proportional swimlane bar growth */
     @keyframes grow-dev {
       0%, 14.2% { opacity: 0; transform: scaleX(0); }
       14.6% { opacity: 1; transform: scaleX(0.04); }
@@ -183,12 +200,11 @@
       97.2%, 100% { opacity: 0; transform: scaleX(0); }
     }
 
-    /* Bridge packets: Host(368, 118) to Workshop(416, 118) */
     @keyframes fly-dispatch {
-      0%, 9.2% { opacity: 0; transform: translate(0px, 0px); }
-      9.6% { opacity: 1; transform: translate(0px, 0px); }
-      11.8% { opacity: 1; transform: translate(48px, 0px); }
-      12.3%, 100% { opacity: 0; transform: translate(48px, 0px); }
+      0%, 9.8% { opacity: 0; transform: translate(0px, 0px); }
+      10.2% { opacity: 1; transform: translate(0px, 0px); }
+      12.4% { opacity: 1; transform: translate(48px, 0px); }
+      12.9%, 100% { opacity: 0; transform: translate(48px, 0px); }
     }
     @keyframes fly-return {
       0%, 71.8% { opacity: 0; transform: translate(0px, 0px); }
@@ -202,14 +218,17 @@
     <pattern id="px-dots" width="16" height="16" patternUnits="userSpaceOnUse">
       <rect x="7" y="7" width="2" height="2" fill="#E3E6EA" shape-rendering="crispEdges"/>
     </pattern>
+    <pattern id="app-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect x="6" y="6" width="1.5" height="1.5" fill="#E7E2D8"/>
+    </pattern>
     <clipPath id="host-clip">
       <path d="M26,18 H358 V21 H361 V24 H364 V222 H361 V225 H358 V228 H26 V225 H23 V222 H20 V24 H23 V21 H26 Z"/>
     </clipPath>
     <clipPath id="code-clip">
       <path d="M436,18 H894 V21 H897 V24 H900 V222 H897 V225 H894 V228 H436 V225 H433 V222 H430 V24 H433 V21 H436 Z"/>
     </clipPath>
-    <clipPath id="prompt-clip">
-      <rect x="46" y="56" width="180" height="20"/>
+    <clipPath id="composer-text-clip">
+      <rect x="40" y="106" width="268" height="22"/>
     </clipPath>
   </defs>
 
@@ -221,90 +240,158 @@
   <path d="M9,1 H911 V5 H915 V9 H919 V459 H915 V463 H911 V467 H9 V463 H5 V459 H1 V9 H5 V5 H9 Z" fill="none" stroke="#D0D7DE" stroke-width="2" shape-rendering="crispEdges"/>
 
   <!-- ===================================================================== -->
-  <!-- TOP-LEFT: Host Terminal (claude · sonnet) x=18..366, y=16..230        -->
+  <!-- TOP-LEFT: Sleek Product App Composer (from 40s Demo Video Scene 02)   -->
+  <!-- x=18..366 (w=348), y=16..230 (h=214)                                  -->
   <!-- ===================================================================== -->
   <path d="M28,20 H364 V23 H367 V26 H370 V228 H367 V231 H364 V234 H28 V231 H25 V228 H22 V26 H25 V23 H28 Z" fill="#D8DEE4" shape-rendering="crispEdges"/>
-  <path d="M24,16 H360 V19 H363 V22 H366 V224 H363 V227 H360 V230 H24 V227 H21 V224 H18 V22 H21 V19 H24 Z" fill="#202124" shape-rendering="crispEdges"/>
+  <path d="M24,16 H360 V19 H363 V22 H366 V224 H363 V227 H360 V230 H24 V227 H21 V224 H18 V22 H21 V19 H24 Z" fill="#2C2A27" shape-rendering="crispEdges"/>
   <g clip-path="url(#host-clip)">
-    <rect x="18" y="16" width="348" height="214" fill="#0F141B"/>
-    <rect x="18" y="16" width="348" height="3" fill="#D97757" shape-rendering="crispEdges"/>
-    <rect x="18" y="19" width="348" height="30" fill="#171E29"/>
-    <rect x="18" y="49" width="348" height="1" fill="#293241" shape-rendering="crispEdges"/>
+    <!-- Warm Ivory App Surface + Subtle Dot Canvas -->
+    <rect x="18" y="16" width="348" height="214" fill="#FAF8F4"/>
+    <rect x="18" y="46" width="348" height="184" fill="url(#app-dots)"/>
 
-    <!-- Traffic lights -->
-    <g shape-rendering="crispEdges">
-      <rect x="30" y="29" width="8" height="8" fill="#FF5F56"/>
-      <rect x="44" y="29" width="8" height="8" fill="#FFBD2E"/>
-      <rect x="58" y="29" width="8" height="8" fill="#27C93F"/>
+    <!-- Light App Title Bar (#F4F1EA) -->
+    <rect x="18" y="16" width="348" height="30" fill="#F4F1EA"/>
+    <rect x="18" y="46" width="348" height="1" fill="#E5E0D6" shape-rendering="crispEdges"/>
+
+    <!-- App Traffic Lights -->
+    <circle cx="34" cy="31" r="4" fill="#FF5F56"/>
+    <circle cx="47" cy="31" r="4" fill="#FFBD2E"/>
+    <circle cx="60" cy="31" r="4" fill="#27C93F"/>
+
+    <!-- </> Code App Pill (1:1 from 02-cospan-composer.png) -->
+    <rect x="74" y="22" width="60" height="18" rx="9" fill="#E7E2D6"/>
+    <text x="104" y="34.5" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600" fill="#3B3833">&lt;/&gt; Code</text>
+
+    <!-- Top-right App Live Status -->
+    <text class="app-ready" opacity="0" x="352" y="34.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#7A756C">4 peers ready</text>
+    <text class="app-disp" opacity="0" x="352" y="34.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="600" fill="#2B8A62"><tspan class="spin-dot">●</tspan> dispatched #a3f9</text>
+    <text class="app-done" opacity="1" x="352" y="34.5" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" font-weight="700" fill="#059669">✓ #a3f9 · 24m 00s</text>
+
+    <!-- Row 1: Living Perched Pixel Mascots above Composer (y=52..71) -->
+    <g class="bob-a"><g transform="translate(34, 52) scale(0.9)">
+    <g fill="#3B35B5">
+      <rect x="3" y="1" width="14" height="1"/>
+      <rect x="2" y="2" width="16" height="1"/>
+      <rect x="0" y="3" width="20" height="14"/>
+      <rect x="1" y="17" width="18" height="1"/>
+      <rect x="2" y="18" width="16" height="1"/>
+      <rect x="3" y="19" width="14" height="1"/>
     </g>
+    <g fill="#4C46CC">
+      <rect x="3" y="0" width="14" height="1"/>
+      <rect x="2" y="1" width="1" height="1"/>
+      <rect x="17" y="1" width="1" height="1"/>
+      <rect x="1" y="2" width="1" height="1"/>
+      <rect x="18" y="2" width="1" height="1"/>
+    </g>
+    <g fill="#00C48C">
+      <rect x="8" y="4" width="4" height="2"/>
+      <rect x="7" y="5" width="6" height="2"/>
+      <rect x="6" y="6" width="3" height="2"/>
+      <rect x="11" y="6" width="3" height="2"/>
+      <rect x="5" y="7" width="3" height="2"/>
+      <rect x="12" y="7" width="2" height="2"/>
+    </g>
+    <g fill="#00B4FF">
+      <rect x="5" y="11" width="3" height="2"/>
+      <rect x="12" y="11" width="2" height="2"/>
+      <rect x="6" y="12" width="3" height="2"/>
+      <rect x="11" y="12" width="3" height="2"/>
+      <rect x="7" y="13" width="6" height="2"/>
+      <rect x="8" y="14" width="4" height="2"/>
+    </g>
+    <g fill="#FFFFFF">
+      <rect x="3" y="8" width="2" height="4"/>
+      <rect x="2" y="9" width="4" height="2"/>
+    </g>
+    <g fill="#FFE03D">
+      <rect x="14" y="6" width="1" height="8"/>
+      <rect x="15" y="7" width="1" height="6"/>
+      <rect x="13" y="8" width="4" height="4"/>
+      <rect x="17" y="9" width="1" height="2"/>
+    </g></g></g>
+    <g class="bob-b"><g transform="translate(61, 53) scale(1)"><g shape-rendering="crispEdges"><g fill="#D97757"><rect x="2" y="3" width="12" height="1"/><rect x="2" y="4" width="12" height="1"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="5" width="6" height="2"/><rect x="12" y="5" width="2" height="2"/><rect x="0" y="7" width="16" height="2"/><rect x="2" y="9" width="12" height="2"/><rect x="3" y="11" width="1" height="2"/><rect x="5" y="11" width="1" height="2"/><rect x="10" y="11" width="1" height="2"/><rect x="12" y="11" width="1" height="2"/></g><g fill="#231F20"><rect x="4" y="5" width="1" height="2"/><rect x="11" y="5" width="1" height="2"/></g></g></g></g>
+    <g class="bob-c"><g transform="translate(85, 53) scale(1)"><g shape-rendering="crispEdges"><g fill="#3D85FC"><rect x="9" y="8" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="10" y="10" width="2" height="1"/><rect x="11" y="11" width="2" height="1"/><rect x="12" y="12" width="2" height="1"/></g><g fill="#64B6F5"><rect x="6" y="8" width="1" height="1"/><rect x="4" y="10" width="2" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="2" y="12" width="2" height="1"/></g><g fill="#85C64E"><rect x="5" y="4" width="1" height="1"/><rect x="5" y="5" width="2" height="1"/><rect x="4" y="6" width="2" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/></g><g fill="#F6912E"><rect x="7" y="2" width="2" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="8" y="5" width="1" height="1"/></g><g fill="#955FA5"><rect x="9" y="6" width="3" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g><g fill="#EF5441"><rect x="9" y="3" width="1" height="1"/><rect x="9" y="4" width="2" height="1"/><rect x="9" y="5" width="2" height="1"/></g><g fill="#6C73D8"><rect x="9" y="7" width="2" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/></g><g fill="#D9B031"><rect x="6" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/></g><g fill="#43AEAA"><rect x="6" y="6" width="1" height="1"/><rect x="5" y="7" width="2" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/></g></g></g></g>
+    <g class="bob-d"><g transform="translate(109, 53) scale(0.8)"><g shape-rendering="crispEdges"><g fill="#B1A7FF"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="1"/><rect x="5" y="3" width="10" height="1"/></g><g fill="#8FA2FF"><rect x="4" y="4" width="12" height="1"/><rect x="2" y="5" width="15" height="1"/><rect x="1" y="6" width="16" height="1"/><rect x="1" y="7" width="16" height="1"/></g><g fill="#6E89FF"><rect x="1" y="8" width="5" height="1"/><rect x="8" y="8" width="9" height="1"/><rect x="1" y="9" width="6" height="1"/><rect x="9" y="9" width="9" height="1"/><rect x="2" y="10" width="6" height="1"/><rect x="10" y="10" width="9" height="1"/><rect x="3" y="11" width="4" height="1"/><rect x="9" y="11" width="10" height="1"/></g><g fill="#5064FF"><rect x="3" y="12" width="3" height="1"/><rect x="8" y="12" width="3" height="1"/><rect x="15" y="12" width="4" height="1"/><rect x="3" y="13" width="16" height="1"/><rect x="3" y="14" width="15" height="1"/><rect x="4" y="15" width="12" height="1"/></g><g fill="#3941FF"><rect x="5" y="16" width="10" height="1"/><rect x="9" y="17" width="6" height="1"/><rect x="10" y="18" width="4" height="1"/></g><g fill="#FFFFFF"><rect x="6" y="8" width="2" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="7" y="11" width="2" height="1"/><rect x="6" y="12" width="2" height="1"/><rect x="11" y="12" width="4" height="1"/></g></g></g></g>
+    <g class="bob-b"><g transform="translate(132, 54) scale(0.75)"><g shape-rendering="crispEdges"><g fill="#464E5E"><rect x="10" y="2" width="2" height="1"/><rect x="15" y="2" width="1" height="1"/><rect x="4" y="3" width="7" height="1"/><rect x="15" y="3" width="2" height="1"/><rect x="20" y="3" width="2" height="1"/><rect x="2" y="4" width="5" height="1"/><rect x="15" y="4" width="1" height="1"/><rect x="19" y="4" width="2" height="1"/><rect x="1" y="5" width="3" height="1"/><rect x="1" y="6" width="2" height="1"/></g><g fill="#2F3542"><rect x="7" y="4" width="5" height="1"/><rect x="16" y="4" width="2" height="1"/><rect x="21" y="4" width="1" height="1"/><rect x="4" y="5" width="9" height="1"/><rect x="16" y="5" width="5" height="1"/><rect x="3" y="6" width="11" height="1"/><rect x="16" y="6" width="4" height="1"/><rect x="0" y="7" width="15" height="1"/><rect x="16" y="7" width="3" height="1"/><rect x="0" y="8" width="2" height="1"/><rect x="5" y="8" width="7" height="1"/><rect x="14" y="8" width="4" height="1"/><rect x="0" y="9" width="2" height="1"/><rect x="7" y="9" width="6" height="1"/><rect x="15" y="9" width="3" height="1"/><rect x="0" y="10" width="2" height="1"/><rect x="8" y="10" width="3" height="1"/><rect x="12" y="10" width="2" height="1"/><rect x="15" y="10" width="3" height="1"/><rect x="9" y="11" width="5" height="1"/><rect x="10" y="12" width="3" height="1"/></g><g fill="#1E222B"><rect x="0" y="11" width="2" height="1"/><rect x="14" y="11" width="3" height="1"/><rect x="1" y="12" width="2" height="1"/><rect x="13" y="12" width="3" height="1"/><rect x="1" y="13" width="2" height="1"/><rect x="11" y="13" width="4" height="1"/><rect x="2" y="14" width="2" height="1"/><rect x="7" y="14" width="2" height="1"/><rect x="12" y="14" width="4" height="1"/><rect x="3" y="15" width="14" height="1"/><rect x="4" y="16" width="9" height="1"/><rect x="6" y="17" width="6" height="1"/></g><g fill="#FFFFFF"><rect x="2" y="8" width="3" height="1"/><rect x="12" y="8" width="2" height="1"/><rect x="2" y="9" width="5" height="1"/><rect x="13" y="9" width="2" height="1"/><rect x="2" y="10" width="6" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="14" y="10" width="1" height="1"/><rect x="2" y="11" width="7" height="1"/><rect x="3" y="12" width="7" height="1"/><rect x="3" y="13" width="8" height="1"/><rect x="4" y="14" width="3" height="1"/><rect x="9" y="14" width="3" height="1"/></g></g></g></g>
 
-    <g transform="translate(76, 25) scale(1)"><g shape-rendering="crispEdges" fill="#D97757"><rect x="2" y="3" width="12" height="1"/><rect x="2" y="4" width="12" height="1"/><rect x="2" y="5" width="2" height="1"/><rect x="5" y="5" width="6" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="2" y="6" width="2" height="1"/><rect x="5" y="6" width="6" height="1"/><rect x="12" y="6" width="2" height="1"/><rect x="0" y="7" width="16" height="1"/><rect x="0" y="8" width="16" height="1"/><rect x="2" y="9" width="12" height="1"/><rect x="2" y="10" width="12" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="12" y="12" width="1" height="1"/></g></g>
-    <text x="98" y="38" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#F0F6FC">claude</text>
-    <text x="141" y="38" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" fill="#FFA657">· sonnet</text>
-    <text x="354" y="38" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#8B949E">~/payments-api</text>
+    <!-- Row 2: Workspace and Mode Selector Dropdowns (y=74..94) -->
+    <rect x="30" y="74" width="154" height="20" rx="5" fill="#FFFFFF" stroke="#E2DDD2" stroke-width="1"/>
+    <g fill="#B5AFA3" shape-rendering="crispEdges">
+      <rect x="38" y="80" width="4" height="2"/><rect x="38" y="82" width="10" height="6"/>
+    </g>
+    <text x="53" y="87.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#2C2A27">acme/payments-api</text>
+    <path d="M172.5,83 L175.2,85.8 L177.9,83" fill="none" stroke="#9A9488" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <!-- Command prompt -->
-    <text x="30" y="70" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="700" fill="#D97757">❯</text>
-    <g clip-path="url(#prompt-clip)">
-      <text x="46" y="70" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" fill="#F0F6FC"><tspan fill="#FFA657" font-weight="700">/cospan:flow</tspan> dev "Fix #20"</text>
+    <rect x="192" y="74" width="162" height="20" rx="5" fill="#FFFFFF" stroke="#E2DDD2" stroke-width="1"/>
+    <text x="201" y="87.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" fill="#2E9E7B">⇄</text>
+    <text x="214" y="87.5" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.8" font-weight="500" fill="#2C2A27">Detached background</text>
+    <path d="M342.5,83 L345.2,85.8 L347.9,83" fill="none" stroke="#9A9488" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Row 3: Rounded Product Composer Box (x=30..354, y=100..165) -->
+    <rect x="30" y="100" width="324" height="65" rx="8" fill="#FFFFFF" stroke="#DFD9CD" stroke-width="1"/>
+    <rect class="comp-ring-active" opacity="1" x="30" y="100" width="324" height="65" rx="8" fill="none" stroke="#5CC09F" stroke-width="1.5"/>
+
+    <!-- Composer Typed Prompt + Warm Terracotta Caret -->
+    <g clip-path="url(#composer-text-clip)">
+      <text x="41" y="120" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.2" fill="#1C1B19"><tspan font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#5B46C6">/cospan-flow</tspan> dev — Fix retry lock (#20)</text>
       <g class="curtain" opacity="0">
-        <rect x="46" y="56" width="184" height="20" fill="#0F141B" shape-rendering="crispEdges"/>
-        <rect class="cursor-top" x="46" y="58" width="7" height="14" fill="#D97757" shape-rendering="crispEdges"/>
+        <rect x="41" y="106" width="232" height="20" fill="#FFFFFF"/>
+        <rect class="caret" x="41" y="109" width="2" height="14" fill="#D4714E"/>
       </g>
     </g>
 
-    <g class="enter-pill" opacity="0">
-      <rect x="230" y="57" width="26" height="16" fill="#D97757" shape-rendering="crispEdges"/>
-      <text x="243" y="69" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="700" fill="#FFFFFF">⏎</text>
+    <!-- Composer Footer: Flow Pill + Send/Check Button -->
+    <rect x="40" y="138" width="118" height="19" rx="5" fill="#F3F0E8" stroke="#E5E0D5" stroke-width="1"/>
+    <text x="48" y="150.5" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.4" fill="#4A4640">dev/flow.mjs</text>
+    <path d="M146.5,146.5 L149.2,149.3 L151.9,146.5" fill="none" stroke="#8A8479" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Terracotta Send Arrow -> Emerald Checkmark on Click -->
+    <g class="btn-send" opacity="0">
+      <rect x="322" y="136" width="22" height="22" rx="6" fill="#D4714E"/>
+      <text x="333" y="151" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">↑</text>
+    </g>
+    <g class="btn-sent" opacity="1">
+      <rect x="322" y="136" width="22" height="22" rx="6" fill="#2E9E7B"/>
+      <text x="333" y="151.5" text-anchor="middle" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="800" fill="#FFFFFF">✓</text>
     </g>
 
-    <!-- Detached notice -->
-    <g class="h-started" opacity="1">
-      <text x="30" y="92" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.5" fill="#C9D1D9">
-        <tspan fill="#FFE03D" font-weight="700">◆</tspan> Started <tspan fill="#E2D9FF" font-weight="600">flow dev</tspan> <tspan fill="#8B949E">· detached</tspan>
-      </text>
+    <!-- Row 4: Bottom Product Card (Quick Peers -> Running -> Async Wakeup Toast) -->
+    <g class="app-idle-row" opacity="0">
+      <rect x="30" y="172" width="102" height="44" rx="6" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <g transform="translate(37, 179) scale(0.75)"><g shape-rendering="crispEdges"><g fill="#3D85FC"><rect x="9" y="8" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="10" y="10" width="2" height="1"/><rect x="11" y="11" width="2" height="1"/><rect x="12" y="12" width="2" height="1"/></g><g fill="#64B6F5"><rect x="6" y="8" width="1" height="1"/><rect x="4" y="10" width="2" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="2" y="12" width="2" height="1"/></g><g fill="#85C64E"><rect x="5" y="4" width="1" height="1"/><rect x="5" y="5" width="2" height="1"/><rect x="4" y="6" width="2" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/></g><g fill="#F6912E"><rect x="7" y="2" width="2" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="8" y="5" width="1" height="1"/></g><g fill="#955FA5"><rect x="9" y="6" width="3" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g><g fill="#EF5441"><rect x="9" y="3" width="1" height="1"/><rect x="9" y="4" width="2" height="1"/><rect x="9" y="5" width="2" height="1"/></g><g fill="#6C73D8"><rect x="9" y="7" width="2" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/></g><g fill="#D9B031"><rect x="6" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/></g><g fill="#43AEAA"><rect x="6" y="6" width="1" height="1"/><rect x="5" y="7" width="2" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/></g></g></g>
+      <text x="52" y="189" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.6" font-weight="600" fill="#1C1B19">Antigravity</text>
+      <text x="39" y="206" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" fill="#2563EB">/cospan-agy</text>
+
+      <rect x="141" y="172" width="102" height="44" rx="6" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <g transform="translate(148, 179) scale(0.62)"><g shape-rendering="crispEdges"><g fill="#B1A7FF"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="1"/><rect x="5" y="3" width="10" height="1"/></g><g fill="#8FA2FF"><rect x="4" y="4" width="12" height="1"/><rect x="2" y="5" width="15" height="1"/><rect x="1" y="6" width="16" height="1"/><rect x="1" y="7" width="16" height="1"/></g><g fill="#6E89FF"><rect x="1" y="8" width="5" height="1"/><rect x="8" y="8" width="9" height="1"/><rect x="1" y="9" width="6" height="1"/><rect x="9" y="9" width="9" height="1"/><rect x="2" y="10" width="6" height="1"/><rect x="10" y="10" width="9" height="1"/><rect x="3" y="11" width="4" height="1"/><rect x="9" y="11" width="10" height="1"/></g><g fill="#5064FF"><rect x="3" y="12" width="3" height="1"/><rect x="8" y="12" width="3" height="1"/><rect x="15" y="12" width="4" height="1"/><rect x="3" y="13" width="16" height="1"/><rect x="3" y="14" width="15" height="1"/><rect x="4" y="15" width="12" height="1"/></g><g fill="#3941FF"><rect x="5" y="16" width="10" height="1"/><rect x="9" y="17" width="6" height="1"/><rect x="10" y="18" width="4" height="1"/></g><g fill="#FFFFFF"><rect x="6" y="8" width="2" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="7" y="11" width="2" height="1"/><rect x="6" y="12" width="2" height="1"/><rect x="11" y="12" width="4" height="1"/></g></g></g>
+      <text x="163" y="189" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.6" font-weight="600" fill="#1C1B19">Codex</text>
+      <text x="150" y="206" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" fill="#6E56CF">/cospan-codex</text>
+
+      <rect x="252" y="172" width="102" height="44" rx="6" fill="#FFFFFF" stroke="#E5E0D6" stroke-width="1"/>
+      <g transform="translate(259, 180) scale(0.68)"><g shape-rendering="crispEdges"><g fill="#D97757"><rect x="2" y="3" width="12" height="1"/><rect x="2" y="4" width="12" height="1"/><rect x="2" y="5" width="2" height="2"/><rect x="5" y="5" width="6" height="2"/><rect x="12" y="5" width="2" height="2"/><rect x="0" y="7" width="16" height="2"/><rect x="2" y="9" width="12" height="2"/><rect x="3" y="11" width="1" height="2"/><rect x="5" y="11" width="1" height="2"/><rect x="10" y="11" width="1" height="2"/><rect x="12" y="11" width="1" height="2"/></g><g fill="#231F20"><rect x="4" y="5" width="1" height="2"/><rect x="11" y="5" width="1" height="2"/></g></g></g>
+      <text x="273" y="189" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="9.6" font-weight="600" fill="#1C1B19">Claude Code</text>
+      <text x="261" y="206" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="8.8" fill="#B85C3C">/cospan-claude</text>
     </g>
 
-    <!-- Status pill -->
-    <g class="h-chip-run" opacity="0">
-      <rect x="30" y="101" width="322" height="22" fill="#1B1833" stroke="#6E56CF" stroke-width="1" shape-rendering="crispEdges"/>
-      <text y="116" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4">
-        <tspan class="spin-dot" x="40" fill="#B4A2FF" font-weight="700">◌</tspan>
-        <tspan x="56" fill="#F0F6FC" font-weight="600">a3f9</tspan>
-        <tspan x="92" fill="#8B949E">flow · dev</tspan>
-        <tspan x="296" fill="#B4A2FF">running</tspan>
-      </text>
-    </g>
-    <g class="h-chip-done" opacity="1">
-      <rect x="30" y="101" width="322" height="22" fill="#102923" stroke="#00C48C" stroke-width="1" shape-rendering="crispEdges"/>
-      <text y="116" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4">
-        <tspan x="40" fill="#00C48C" font-weight="700">✓</tspan>
-        <tspan x="56" fill="#F0F6FC" font-weight="600">a3f9</tspan>
-        <tspan x="92" fill="#8B949E">flow · dev</tspan>
-        <tspan x="298" fill="#56D364" font-weight="700">24m 00s</tspan>
-      </text>
+    <g class="app-run-row" opacity="0">
+      <rect x="30" y="172" width="324" height="46" rx="7" fill="#FFFFFF" stroke="#E2DDD2" stroke-width="1"/>
+      <rect x="31" y="178" width="3" height="34" rx="1.5" fill="#5B46C6"/>
+      <text x="42" y="191" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.4" font-weight="600" fill="#1C1B19">Session stays unblocked · keep editing locally</text>
+      <text x="42" y="208" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#645F57">flow #a3f9 running detached · 0 context bloat</text>
     </g>
 
-    <!-- Host stays clean -->
-    <g class="h-unblocked" opacity="1">
-      <text x="30" y="142" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.3" fill="#8B949E">
-        <tspan fill="#58A6FF">●</tspan> Host keeps coding · context clean
-      </text>
+    <g class="app-wake-row" opacity="1">
+      <rect x="30" y="172" width="324" height="46" rx="7" fill="#EEFBF5" stroke="#6EE7B7" stroke-width="1"/>
+      <rect x="31" y="178" width="3" height="34" rx="1.5" fill="#10B981"/>
+      <text x="42" y="191" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#064E3B">✓ PR #20 opened · 1 refine fix round</text>
+      <text x="42" y="208" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.5" fill="#047857">Async wakeup · <tspan fill="#92400E" font-weight="700">review 54% bottleneck</tspan></text>
     </g>
 
-    <!-- Async wakeup card -->
-    <g class="h-wakeup" opacity="1">
-      <rect x="30" y="153" width="322" height="64" fill="#151C27" shape-rendering="crispEdges"/>
-      <rect x="30" y="153" width="3" height="64" fill="#00C48C" shape-rendering="crispEdges"/>
-      <text x="42" y="170" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.4" font-weight="700" fill="#F0F6FC">
-        <tspan fill="#00C48C">◆</tspan> Async wakeup · flow done
-      </text>
-      <text x="42" y="189" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" fill="#C9D1D9">
-        <tspan fill="#56D364" font-weight="700">✓</tspan> PR #20 opened · 1 fix round
-      </text>
-      <text x="42" y="207" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" fill="#8B949E">
-        profile: <tspan fill="#FFE03D" font-weight="700">review 54%</tspan> bottleneck
-      </text>
+    <!-- Animated Pixel Hand Cursor (from 40s Demo Video) -->
+    <g class="hand-cursor" opacity="0">
+      <g transform="scale(1.1)"><g shape-rendering="crispEdges"><g fill="#191817"><rect x="6" y="0" width="3" height="1"/><rect x="5" y="1" width="1" height="8"/><rect x="9" y="1" width="1" height="6"/><rect x="10" y="6" width="2" height="1"/><rect x="12" y="7" width="3" height="1"/><rect x="15" y="8" width="2" height="1"/><rect x="17" y="9" width="1" height="7"/><rect x="16" y="16" width="1" height="2"/><rect x="15" y="18" width="1" height="2"/><rect x="5" y="20" width="10" height="1"/><rect x="4" y="18" width="1" height="2"/><rect x="3" y="16" width="1" height="2"/><rect x="2" y="13" width="1" height="3"/><rect x="1" y="10" width="1" height="3"/><rect x="2" y="9" width="3" height="1"/><rect x="12" y="8" width="1" height="3"/><rect x="14" y="9" width="1" height="3"/></g><g fill="#FFFFFF"><rect x="6" y="1" width="3" height="19"/><rect x="9" y="7" width="3" height="13"/><rect x="12" y="11" width="3" height="9"/><rect x="13" y="8" width="1" height="3"/><rect x="15" y="9" width="2" height="7"/><rect x="15" y="16" width="1" height="2"/><rect x="2" y="10" width="4" height="3"/><rect x="3" y="13" width="3" height="3"/><rect x="4" y="16" width="2" height="2"/><rect x="5" y="18" width="1" height="2"/></g></g></g>
     </g>
   </g>
 
@@ -314,12 +401,12 @@
   <g shape-rendering="crispEdges">
     <rect x="366" y="121" width="62" height="3" fill="#3B35B5"/>
     <rect x="364" y="115" width="5" height="14" fill="#202124"/>
-    <rect x="365" y="117" width="3" height="10" fill="#D97757"/>
+    <rect x="365" y="117" width="3" height="10" fill="#2E9E7B"/>
     <rect x="425" y="115" width="5" height="14" fill="#202124"/>
     <rect x="426" y="117" width="3" height="10" fill="#00C48C"/>
 
     <g class="pkt-dispatch" opacity="0">
-      <rect x="368" y="117" width="11" height="10" fill="#D97757"/>
+      <rect x="368" y="117" width="11" height="10" fill="#3B35B5"/>
       <rect x="370" y="119" width="7" height="6" fill="#FFFFFF"/>
     </g>
     <g class="pkt-return" opacity="0">
@@ -540,7 +627,6 @@
   <path d="M24,242 H896 V245 H899 V248 H902 V408 H899 V411 H896 V414 H24 V411 H21 V408 H18 V248 H21 V245 H24 Z" fill="#CBD0D6" shape-rendering="crispEdges"/>
   <path d="M26,244 H894 V247 H897 V250 H900 V406 H897 V409 H894 V412 H26 V409 H23 V406 H20 V250 H23 V247 H26 Z" fill="#FFFFFF" shape-rendering="crispEdges"/>
 
-  <!-- Header: TRACE + elapsed clock -->
   <text x="36" y="266" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="800" letter-spacing="0.6" fill="#202124">TRACE</text>
   <text x="86" y="266" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.6" fill="#5F6368">flow dev · a3f9 · 2 agents</text>
 
@@ -555,7 +641,7 @@
 
   <rect x="34" y="274" width="848" height="1" fill="#ECEFF3" shape-rendering="crispEdges"/>
 
-  <!-- Swimlane Row 1: coder (agy · gemini-4-hydrogen) y=284..312 -->
+  <!-- Swimlane Row 1: coder -->
   <g shape-rendering="crispEdges">
     <rect x="36" y="286" width="22" height="22" fill="#EEF4FF" stroke="#B8D4FE" stroke-width="1"/>
   </g>
@@ -563,7 +649,7 @@
   <text x="66" y="295" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#1A73E8">coder</text>
   <text x="66" y="308" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#5F6368">agy · gemini-4-hydrogen</text>
 
-  <!-- Swimlane Row 2: reviewer (codex · gpt-6.2-sol) y=324..352 -->
+  <!-- Swimlane Row 2: reviewer -->
   <g shape-rendering="crispEdges">
     <rect x="36" y="326" width="22" height="22" fill="#F2F0FF" stroke="#CBC5FF" stroke-width="1"/>
   </g>
@@ -571,27 +657,23 @@
   <text x="66" y="335" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.8" font-weight="700" fill="#6E56CF">reviewer</text>
   <text x="66" y="348" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.6" fill="#5F6368">codex · gpt-6.2-sol</text>
 
-  <!-- Subtle lane guide lines (x=206..880, width=674 = 24m) -->
   <g stroke="#E5E9F0" stroke-width="1" stroke-dasharray="3 3">
     <line x1="206" y1="297" x2="880" y2="297"/>
     <line x1="206" y1="336" x2="880" y2="336"/>
   </g>
 
-  <!-- ================= GROWING SWIMLANE BARS (x=206..880) ================ -->
-  <!-- 1. dev: 8m (33.3%) -> x=206..430 (w=224) -->
+  <!-- Growing swimlane bars -->
   <g class="bar-dev" opacity="1">
     <rect x="206" y="287" width="224" height="20" rx="3" fill="#2563EB"/>
   </g>
   <text class="lbl-dev" opacity="1" x="216" y="301" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="700" fill="#FFFFFF">dev</text>
 
-  <!-- Handoff 1: coder(430,307) -> reviewer(430,325) -->
   <g class="arr-1" opacity="1" shape-rendering="crispEdges" fill="#64748B">
     <rect x="429" y="307" width="2" height="16"/>
     <rect x="427" y="321" width="6" height="2"/>
     <rect x="428" y="323" width="4" height="2"/>
   </g>
 
-  <!-- 2. eval #1: 3m (12.5%) -> x=430..514 (w=84) + REVISE badge -->
   <g class="bar-ev1" opacity="1">
     <rect x="430" y="326" width="84" height="20" rx="3" fill="#F2F0FF" stroke="#7356F1" stroke-width="1.5"/>
   </g>
@@ -601,27 +683,23 @@
     <text x="457" y="361" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#B45309">REVISE</text>
   </g>
 
-  <!-- Handoff 2: reviewer(514,326) -> coder(514,308) -->
   <g class="arr-2" opacity="1" shape-rendering="crispEdges" fill="#D97706">
     <rect x="513" y="309" width="2" height="17"/>
     <rect x="511" y="311" width="6" height="2"/>
     <rect x="512" y="309" width="4" height="2"/>
   </g>
 
-  <!-- 3. fix 1: 7m (29.2%) -> x=514..710 (w=196) -->
   <g class="bar-fix" opacity="1">
     <rect x="514" y="287" width="196" height="20" rx="3" fill="#2563EB"/>
   </g>
   <text class="lbl-fix" opacity="1" x="524" y="301" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="700" fill="#FFFFFF">fix 1</text>
 
-  <!-- Handoff 3: coder(710,307) -> reviewer(710,325) -->
   <g class="arr-3" opacity="1" shape-rendering="crispEdges" fill="#64748B">
     <rect x="709" y="307" width="2" height="16"/>
     <rect x="707" y="321" width="6" height="2"/>
     <rect x="708" y="323" width="4" height="2"/>
   </g>
 
-  <!-- 4. eval #2: 3m (12.5%) -> x=710..794 (w=84) + PASS badge -->
   <g class="bar-ev2" opacity="1">
     <rect x="710" y="326" width="84" height="20" rx="3" fill="#F2F0FF" stroke="#7356F1" stroke-width="1.5"/>
   </g>
@@ -631,40 +709,34 @@
     <text x="737" y="361" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.2" font-weight="700" fill="#047857">✓ PASS</text>
   </g>
 
-  <!-- Handoff 4: reviewer(794,326) -> coder(794,308) -->
   <g class="arr-4" opacity="1" shape-rendering="crispEdges" fill="#059669">
     <rect x="793" y="309" width="2" height="17"/>
     <rect x="791" y="311" width="6" height="2"/>
     <rect x="792" y="309" width="4" height="2"/>
   </g>
 
-  <!-- 5. pr: 3m (12.5%) -> x=794..880 (w=86) -->
   <g class="bar-pr" opacity="1">
     <rect x="794" y="287" width="86" height="20" rx="3" fill="#2563EB"/>
   </g>
   <text class="lbl-pr" opacity="1" x="804" y="301" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="10.2" font-weight="700" fill="#FFFFFF">pr</text>
 
-  <!-- ================= PROPORTIONAL PROFILE BAR (y=378..400) ============= -->
+  <!-- Proportional PROFILE row -->
   <g class="prof-row" opacity="1">
     <text x="36" y="394" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11" font-weight="800" letter-spacing="0.5" fill="#202124">PROFILE</text>
 
-    <!-- Subtle spanning ticks showing refine('review') spans eval + fix 1 + eval -->
     <g stroke="#CBD5E1" stroke-width="1" fill="none" shape-rendering="crispEdges">
       <path d="M206,371 V375 H428 V371"/>
       <path d="M432,371 V375 H792 V371" stroke="#EAB308"/>
       <path d="M796,371 V375 H880 V371"/>
     </g>
 
-    <!-- Segment 1: dev (x=206..428, w=222) -->
     <rect x="206" y="379" width="222" height="20" rx="2" fill="#E8ECF2" stroke="#CBD5E1" stroke-width="1"/>
     <text x="216" y="393" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#334155">dev 8m · 33%</text>
 
-    <!-- Segment 2: review bottleneck (x=432..792, w=360) -->
     <rect x="432" y="379" width="360" height="20" rx="2" fill="#FFE03D" stroke="#D9A300" stroke-width="1"/>
     <text x="442" y="393" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#202124">review 13m · 54%</text>
     <text x="782" y="393" text-anchor="end" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="800" letter-spacing="0.5" fill="#78350F">BOTTLENECK</text>
 
-    <!-- Segment 3: pr (x=796..880, w=84) -->
     <rect x="796" y="379" width="84" height="20" rx="2" fill="#E8ECF2" stroke="#CBD5E1" stroke-width="1"/>
     <text x="838" y="393" text-anchor="middle" font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="600" fill="#334155">pr 3m · 13%</text>
   </g>
@@ -677,7 +749,6 @@
     <path d="M24,424 H896 V426 H899 V429 H902 V451 H899 V454 H896 V456 H24 V454 H21 V451 H18 V429 H21 V426 H24 Z" fill="#CBD0D6"/>
     <path d="M25,425 H895 V427 H898 V430 H901 V450 H898 V453 H895 V455 H25 V453 H22 V450 H19 V430 H22 V427 H25 Z" fill="#FFFFFF"/>
 
-    <!-- cospan-flow icon badge -->
     <path d="M28,429 H46 V431 H48 V449 H46 V451 H28 V449 H26 V431 H28 Z" fill="#C7CEFF"/>
     <path d="M29,430 H45 V432 H47 V448 H45 V450 H29 V448 H27 V432 H29 Z" fill="#EEF0FF"/>
     <g transform="translate(29, 432) scale(0.8)">
@@ -724,18 +795,8 @@
       <rect x="17" y="9" width="1" height="2"/>
     </g>
     </g>
-
-    <!-- Inline Claude icon -->
-    <g transform="translate(56, 432) scale(1)"><g shape-rendering="crispEdges" fill="#D97757"><rect x="2" y="3" width="12" height="1"/><rect x="2" y="4" width="12" height="1"/><rect x="2" y="5" width="2" height="1"/><rect x="5" y="5" width="6" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="2" y="6" width="2" height="1"/><rect x="5" y="6" width="6" height="1"/><rect x="12" y="6" width="2" height="1"/><rect x="0" y="7" width="16" height="1"/><rect x="0" y="8" width="16" height="1"/><rect x="2" y="9" width="12" height="1"/><rect x="2" y="10" width="12" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="12" y="12" width="1" height="1"/></g></g>
-    <!-- Inline Antigravity icon -->
-    <g transform="translate(301, 431) scale(1.0625)"><g shape-rendering="crispEdges"><g fill="#3D85FC"><rect x="9" y="8" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="10" y="10" width="2" height="1"/><rect x="11" y="11" width="2" height="1"/><rect x="12" y="12" width="2" height="1"/></g><g fill="#64B6F5"><rect x="6" y="8" width="1" height="1"/><rect x="4" y="10" width="2" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="2" y="12" width="2" height="1"/></g><g fill="#85C64E"><rect x="5" y="4" width="1" height="1"/><rect x="5" y="5" width="2" height="1"/><rect x="4" y="6" width="2" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/></g><g fill="#F6912E"><rect x="7" y="2" width="2" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="8" y="5" width="1" height="1"/></g><g fill="#955FA5"><rect x="9" y="6" width="3" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/></g><g fill="#EF5441"><rect x="9" y="3" width="1" height="1"/><rect x="9" y="4" width="2" height="1"/><rect x="9" y="5" width="2" height="1"/></g><g fill="#6C73D8"><rect x="9" y="7" width="2" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/></g><g fill="#D9B031"><rect x="6" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/></g><g fill="#43AEAA"><rect x="6" y="6" width="1" height="1"/><rect x="5" y="7" width="2" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/></g></g></g>
-    <!-- Inline Codex icon -->
-    <g transform="translate(502, 432) scale(0.8)"><g shape-rendering="crispEdges"><g fill="#B1A7FF"><rect x="6" y="1" width="4" height="1"/><rect x="5" y="2" width="6" height="1"/><rect x="5" y="3" width="10" height="1"/></g><g fill="#8FA2FF"><rect x="4" y="4" width="12" height="1"/><rect x="2" y="5" width="15" height="1"/><rect x="1" y="6" width="16" height="1"/><rect x="1" y="7" width="16" height="1"/></g><g fill="#6E89FF"><rect x="1" y="8" width="5" height="1"/><rect x="8" y="8" width="9" height="1"/><rect x="1" y="9" width="6" height="1"/><rect x="9" y="9" width="9" height="1"/><rect x="2" y="10" width="6" height="1"/><rect x="10" y="10" width="9" height="1"/><rect x="3" y="11" width="4" height="1"/><rect x="9" y="11" width="10" height="1"/></g><g fill="#5064FF"><rect x="3" y="12" width="3" height="1"/><rect x="8" y="12" width="3" height="1"/><rect x="15" y="12" width="4" height="1"/><rect x="3" y="13" width="16" height="1"/><rect x="3" y="14" width="15" height="1"/><rect x="4" y="15" width="12" height="1"/></g><g fill="#3941FF"><rect x="5" y="16" width="10" height="1"/><rect x="9" y="17" width="6" height="1"/><rect x="10" y="18" width="4" height="1"/></g><g fill="#FFFFFF"><rect x="6" y="8" width="2" height="1"/><rect x="7" y="9" width="2" height="1"/><rect x="8" y="10" width="2" height="1"/><rect x="7" y="11" width="2" height="1"/><rect x="6" y="12" width="2" height="1"/><rect x="11" y="12" width="4" height="1"/></g></g></g>
   </g>
-  <text x="76" y="444" textLength="80" lengthAdjust="spacing" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" font-weight="700" fill="#D97757">Claude Sonnet</text>
-  <text x="161" y="444" textLength="134" lengthAdjust="spacing" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" fill="#424A53">runs flow.mjs detached:</text>
-  <text x="321" y="444" textLength="112" lengthAdjust="spacing" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" font-weight="700" fill="#1A73E8">Gemini 4 Hydrogen</text>
-  <text x="438" y="444" textLength="58" lengthAdjust="spacing" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" fill="#424A53">codes, and</text>
-  <text x="521" y="444" textLength="70" lengthAdjust="spacing" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" font-weight="700" fill="#7356F1">GPT-6.2-Sol</text>
-  <text x="596" y="444" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" fill="#424A53">reviews — every run comes back profiled.</text>
+  <text x="56" y="444" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.8" fill="#424A53">
+    Launch <tspan font-family="ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace" font-size="11.2" font-weight="700" fill="#3B35B5">flow.mjs</tspan> from any coding app: <tspan font-weight="700" fill="#1A73E8">Gemini 4 Hydrogen</tspan> codes, <tspan font-weight="700" fill="#7356F1">GPT-6.2-Sol</tspan> reviews, and every run comes back profiled.
+  </text>
 </svg>
