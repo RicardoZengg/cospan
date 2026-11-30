@@ -240,15 +240,14 @@ const CospanBoard = (function () {
       '<g fill="#4C46CC"><rect x="3" y="0" width="14" height="1"/><rect x="2" y="1" width="1" height="1"/>' +
       '<rect x="17" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/>' +
       '<rect x="18" y="2" width="1" height="1"/></g>' +
-      '<g fill="#00C48C"><rect x="8" y="4" width="4" height="2"/><rect x="7" y="5" width="6" height="2"/>' +
-      '<rect x="6" y="6" width="3" height="2"/><rect x="11" y="6" width="3" height="2"/>' +
-      '<rect x="5" y="7" width="3" height="2"/><rect x="12" y="7" width="2" height="2"/></g>' +
-      '<g fill="#00B4FF"><rect x="5" y="11" width="3" height="2"/><rect x="12" y="11" width="2" height="2"/>' +
-      '<rect x="6" y="12" width="3" height="2"/><rect x="11" y="12" width="3" height="2"/>' +
-      '<rect x="7" y="13" width="6" height="2"/><rect x="8" y="14" width="4" height="2"/></g>' +
-      '<g fill="#FFFFFF"><rect x="3" y="8" width="2" height="4"/><rect x="2" y="9" width="4" height="2"/></g>' +
-      '<g fill="#FFE03D"><rect x="14" y="6" width="1" height="8"/><rect x="15" y="7" width="1" height="6"/>' +
-      '<rect x="13" y="8" width="4" height="4"/><rect x="17" y="9" width="1" height="2"/></g></svg>',
+      '<g fill="#B4C0FF"><rect x="5" y="9" width="1" height="2"/><rect x="6" y="3" width="1" height="14"/>' +
+      '<rect x="7" y="3" width="1" height="1"/><rect x="7" y="16" width="1" height="1"/>' +
+      '<rect x="12" y="3" width="1" height="1"/><rect x="12" y="16" width="1" height="1"/>' +
+      '<rect x="13" y="3" width="1" height="14"/><rect x="14" y="9" width="1" height="2"/></g>' +
+      '<rect x="2" y="8" width="3" height="4" fill="#FFFFFF"/>' +
+      '<rect x="8" y="2" width="4" height="3" fill="#00DF9A"/>' +
+      '<rect x="8" y="15" width="4" height="3" fill="#38BDF8"/>' +
+      '<rect x="15" y="8" width="3" height="4" fill="#FFE03D"/></svg>',
   };
 
   const QUERY_GLYPH_SVG = pixelRowsSvg(
