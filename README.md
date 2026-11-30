@@ -9,11 +9,11 @@
 </p>
 
 **Unified orchestration across coding agents.**
-Connect **Antigravity**, **Codex**, **Claude Code**, **DeepSeek Harness**, and more through one async delegation protocol.
+Delegate ad-hoc tasks or run programmable `.mjs` workflows across **Antigravity**, **Codex**, **Claude Code**, **DeepSeek Harness**, and more.
 
 [![Cospan orchestration adapter connecting Antigravity, Codex, Claude Code, and DeepSeek Harness](assets/design.png)](assets/design.svg)
 
-**[40s Demo](#40s-demo) · [Why Cospan](#why-cospan) · [Core CUJs](#core-cujs) · [Install](#install) · [Harnesses](#harnesses) · [Roadmap](#roadmap) · [References](#references-and-license)**
+**[40s Demo](#40s-demo) · [Why Cospan](#why-cospan) · [Core CUJs](#core-cujs) · [cospan-flow](#cospan-flow) · [Install](#install) · [Harnesses](#harnesses) · [Roadmap](#roadmap) · [References](#references-and-license)**
 
 ## 40s Demo
 
@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/f51a33fc-486c-479c-95d5-3cf35a1aeab1
 
 Frontier coding models perform best inside the native harnesses they were co-trained with—so the real unit of orchestration is **`Model × Harness`**, and different ecosystems bring distinct strengths: **Gemini 4 Carbon** (`agy`) for architecture and planning, **GPT-6.2-Sol** (`codex`) for deep bug-hunting review, **GPT-6.1-Terra** (`codex`) for live GUI and browser computer use, and **Claude** (`claude`) for frontend craft. Combining them unlocks massive leverage; humans can bridge harnesses manually with handoff prompts today, but orchestration belongs to the agents themselves.
 
-Inspired and battle-tested by [`agy-staff`](https://github.com/keli-wen/agy-staff), Cospan turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed—forming a clean foundation for next-generation multi-agent collaboration.
+Inspired and battle-tested by [`agy-staff`](https://github.com/keli-wen/agy-staff), Cospan turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed. Reach for `/cospan-<harness>` for ad-hoc dispatches, or codify recurring multi-step loops into plain `.mjs` scripts with [`cospan-flow`](#cospan-flow).
 
 ![Why Cospan minimalist line-art diagram: moving from manual handoff ("You are the router") to Cospan ("Agents orchestrate peers") across Model × Harness units with async progressive disclosure](assets/why.png)
 
@@ -80,49 +80,104 @@ Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the u
 
   ![Carbon (host) plans with Astra, fans out Hydrogen ×N, audits via Sol, and passes fixes to Hydrogen](assets/cuj-research-pipeline.svg)
 
+  _Once a multi-step loop like this becomes part of your daily routine, codify it as a reusable [`cospan-flow`](#cospan-flow) module instead of re-prompting every step._
+
+## cospan-flow
+
+When a cross-harness routine repeats every day (implement → independent review → simplify → PR), **`cospan-flow`** lets you write it once as a plain `.mjs` module with zero runtime dependencies. Flows execute detached out-of-process, keep your host context window clean, and append a stage-timing bottleneck profile to every run.
+
+```js
+// .cospan/flows/dev/flow.mjs
+import { agent, refine } from 'cospan/flow';
+import devPrompt from './dev.md';
+
+const coder = agent('agy/gemini-4-hydrogen', { effort: 'high' });
+const reviewer = agent('codex/gpt-6.2-sol', { effort: 'high', readonly: true });
+
+export default async ({ prompt }) => {
+  let session = await coder.run(`${devPrompt}\n\n${prompt}`, { stage: 'dev' });
+
+  session = await refine(session, {
+    evaluator: reviewer,
+    criteria: 'Follow REVIEW.md.',
+    maxRounds: 2,
+    stage: 'review',
+  });
+  if (session.blocked) return session; // pauses with status=attention (exit code 5)
+
+  return session.continue('Run verification checks and open the PR.', { stage: 'pr' });
+};
+```
+
+Drop flows into `.cospan/flows/<name>/flow.mjs` (or global `~/.cospan/flows/<name>/flow.mjs`) with colocated `.md` / `.txt` prompts imported directly as UTF-8 strings. For a live repo-local example, see [`.cospan/flows/review/flow.mjs`](.cospan/flows/review/flow.mjs), which runs `codex/gpt-6.2-sol` (`REVIEW.md`) and `agy/gemini-4-neon` (`SIMPLIFY.md`) in parallel via `Promise.all`.
+
+### Four orthogonal primitives (`cospan/flow`)
+
+| Primitive                                               | When to use                                                                                              | Return value                                                           |
+| :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `agent('<harness>/<model>', opts?)`                     | Define a stateless role on `agy`, `codex`, `claude`, or `dsh`; compose with `await`, `if`, `Promise.all` | Resumable `Session` (`.text`, `.continue()`, `.touchedFiles`, `.diff`) |
+| `synthesize(prompt, { agents, synthesizer })`           | Run independent read-only analyses in parallel, then merge consensus and trade-offs                      | `{ text, data, proposals, synthesizer }`                               |
+| `orchestrate(prompt, { lead, workers })`                | Give `lead` a worker roster to spawn `0..N` parallel sub-tasks and batch-collect results                 | `lead`'s resumable `Session`                                           |
+| `refine(session, { evaluator, criteria?, maxRounds? })` | Run a bounded evaluate → rework loop (`maxRounds: 0` for a one-shot gate; exits `5` when `.blocked`)     | Updated `Session` (`.passed`, `.blocked`, `.rounds`, `.feedback`)      |
+
+### Run & inspect traces
+
+- **From any host agent:** Invoke `/cospan-flow` (Antigravity & DeepSeek Harness), `/cospan:flow` (Claude Code), or `$cospan:flow` (Codex).
+- **From CLI & PR traces:** Every run appends a stage profile footer, and `cospan flow trace --markdown` (or `trace.upsertIn(doc)`) exports a PR-ready Mermaid execution graph:
+
+```bash
+cospan flow list
+cospan flow review --prompt "Review PR #20"
+cospan flow trace --markdown
+```
+
 ## Install
 
-Requires **Node.js `>= 20`** plus whichever coding agent CLIs you want to connect (`agy`, `claude`, `codex`, `dsh`).
+Requires **Node.js `>= 20.6`** plus whichever coding agent CLIs you want to connect (`agy`, `claude`, `codex`, `dsh`).
+
+> [!NOTE]
+> **Preview branch (`feat/cospan-flow`):** `cospan-flow` is currently in preview on the `feat/cospan-flow` branch ahead of the `master` release. Use the preview URL or branch commands below so your install includes `cospan-flow`.
 
 > [!TIP]
-> <img src="assets/icons/cospan-pixel.svg" width="16" height="16" alt=""> **Recommended — For agents:** Paste this into any coding agent to let it detect your environment, install Cospan, and verify CLI contracts automatically:
+> <img src="assets/icons/cospan-pixel.svg" width="16" height="16" alt=""> **Recommended — For agents:** Paste this into any coding agent to let it detect your environment, install Cospan (`feat/cospan-flow` preview), and verify CLI contracts automatically:
 >
 > ```text
-> Read the raw text of https://raw.githubusercontent.com/keli-wen/cospan/master/docs/INSTALL_FOR_AGENTS.md
+> Read the raw text of https://raw.githubusercontent.com/keli-wen/cospan/feat/cospan-flow/docs/INSTALL_FOR_AGENTS.md
 > (curl it — do not work from a summary) and follow it to install and verify Cospan for the harness you are running in.
 > Respond in the user's language.
 > ```
 
-### Manual install
+### Manual install (`feat/cospan-flow` preview)
 
 **Antigravity (`agy`)**
 
 ```bash
-git clone https://github.com/keli-wen/cospan.git ~/.cospan/repo
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
 node ~/.cospan/repo/bin/cospan.mjs install --host agy
 ```
 
 **Claude Code (`claude`)**
 
 ```bash
-claude plugin marketplace add keli-wen/cospan
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
+claude plugin marketplace add ~/.cospan/repo
 claude plugin install cospan@cospan
 ```
 
 **OpenAI Codex (`codex`)**
 
 ```bash
-codex plugin marketplace add https://github.com/keli-wen/cospan
-codex plugin add cospan@cospan
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
+node ~/.cospan/repo/bin/cospan.mjs install --host codex
 ```
 
 **DeepSeek Harness (`dsh`)**
 
 ```bash
-dsh plugin --profile desktop add github:keli-wen/cospan
+dsh plugin --profile desktop add 'github:keli-wen/cospan#feat/cospan-flow'
 ```
 
-_(Or in the DeepSeek Harness desktop app: **Plugins** → install from `github:keli-wen/cospan`.)_
+_(Or in the DeepSeek Harness desktop app: **Plugins** → install from `github:keli-wen/cospan#feat/cospan-flow`.)_
 
 Restart Claude Code or Codex afterwards so the plugin loads (`/cospan-…` in Antigravity and DeepSeek Harness, `/cospan:…` in Claude Code, `$cospan:…` in Codex—or describe what you want in plain language).
 

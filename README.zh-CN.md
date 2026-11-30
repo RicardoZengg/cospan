@@ -9,11 +9,11 @@
 </p>
 
 **跨 Coding Agent 的统一后台协作。**
-用一套异步派活协议把 **Antigravity**、**Codex**、**Claude Code** 和 **DeepSeek Harness** 串起来，让 AI 之间自己互相调用（更多工具陆续接入中）。
+既能一句话跨客户端随手派活，也能把高频套路写成纯 `.mjs` 工作流（`cospan-flow`），把 **Antigravity**、**Codex**、**Claude Code** 和 **DeepSeek Harness** 串起来。
 
 [![Cospan 连接 Antigravity、Codex、Claude Code 与 DeepSeek Harness](assets/design.png)](assets/design.svg)
 
-**[40 秒演示](#40-秒演示) · [为什么做 Cospan](#为什么做-cospan) · [常见用法](#常见用法) · [安装](#安装) · [支持的工具与模型](#支持的工具与模型) · [路线图](#路线图) · [参考与许可](#参考与许可)**
+**[40 秒演示](#40-秒演示) · [为什么做 Cospan](#为什么做-cospan) · [常见用法](#常见用法) · [cospan-flow 工作流](#cospan-flow-工作流) · [安装](#安装) · [支持的工具与模型](#支持的工具与模型) · [路线图](#路线图) · [参考与许可](#参考与许可)**
 
 ## 40 秒演示
 
@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/43384bfd-ca36-4d6b-9074-84ca5257cc20
 
 各家强力编程模型，往往都是在自家配套的客户端和工具链里调教得最好——所以真正该被调用的最小单位其实是**“模型 + 它自家的原生客户端”**。不同模型各有擅长：**Gemini 4 Carbon**（`agy`）适合做架构设计和方案规划，**GPT-6.2-Sol**（`codex`）适合深挖代码漏洞做 Review，**GPT-6.1-Terra**（`codex`）适合配合 Codex 直接操作浏览器测页面，而 **Claude**（`claude`）写前端界面和交互细节很稳。以前想把它们配合起来，只能人肉在不同窗口之间来回复制粘贴“传话”；现在可以让当前对话里的 AI 直接把活派给另一家。
 
-沿用了 [`agy-staff`](https://github.com/keli-wen/agy-staff) 验证过的思路，Cospan 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏——平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可，省上下文也省精力。
+沿用了 [`agy-staff`](https://github.com/keli-wen/agy-staff) 验证过的思路，Cospan 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏，平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可。临时找帮手用 `/cospan-<工具>` 一句话派活；经常重复的多步闭环，直接用 [`cospan-flow`](#cospan-flow-工作流) 写成几行 `.mjs` 脚本反复调用。
 
 ![Why Cospan 极简线条插画：从人肉传话（You are the router）变成让 AI 之间直接互相派活（Agents orchestrate peers）](assets/why.png)
 
@@ -80,48 +80,103 @@ https://github.com/user-attachments/assets/43384bfd-ca36-4d6b-9074-84ca5257cc20
 
   ![Carbon 作为主控与 Astra 敲定方案，派 Hydrogen ×N 并行做实验，经 Sol 审查后由 Hydrogen 完成最后一轮修改](assets/cuj-research-pipeline.svg)
 
+  _当这类多步接力变成日常固定动作时，可以直接写成下面的 [`cospan-flow`](#cospan-flow-工作流) 脚本，不用每次重复手敲长指令。_
+
+## cospan-flow 工作流
+
+当某套跨客户端配合每周都要重复跑（比如“写代码 → 独立模型查硬伤 → 精简复核 → 提 PR”），**`cospan-flow`** 允许直接用纯 `.mjs` 模块把它固化下来（零运行时依赖）。工作流在后台独立进程执行，不占主对话上下文，跑完自动附带各阶段耗时与瓶颈摘要。
+
+```js
+// .cospan/flows/dev/flow.mjs
+import { agent, refine } from 'cospan/flow';
+import devPrompt from './dev.md';
+
+const coder = agent('agy/gemini-4-hydrogen', { effort: 'high' });
+const reviewer = agent('codex/gpt-6.2-sol', { effort: 'high', readonly: true });
+
+export default async ({ prompt }) => {
+  let session = await coder.run(`${devPrompt}\n\n${prompt}`, { stage: 'dev' });
+
+  session = await refine(session, {
+    evaluator: reviewer,
+    criteria: 'Follow REVIEW.md.',
+    maxRounds: 2,
+    stage: 'review',
+  });
+  if (session.blocked) return session; // 遇到需人工确认的问题时以 status=attention（退出码 5）暂停
+
+  return session.continue('运行校验并提交 PR。', { stage: 'pr' });
+};
+```
+
+把项目级工作流放在 `.cospan/flows/<name>/flow.mjs`（或全局 `~/.cospan/flows/<name>/flow.mjs`），同目录的 `.md` / `.txt` 提示词可直接按 UTF-8 字符串 `import`。本仓库自带了一个 25 行的真实示例 [`.cospan/flows/review/flow.mjs`](.cospan/flows/review/flow.mjs)，用 `Promise.all` 并行调度 `codex/gpt-6.2-sol`（按 `REVIEW.md` 查硬伤）与 `agy/gemini-4-neon`（按 `SIMPLIFY.md` 做精简）。
+
+### 四个正交原语（`cospan/flow`）
+
+| 原语                                                    | 适用场景                                                                                      | 返回值                                                               |
+| :------------------------------------------------------ | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `agent('<harness>/<model>', opts?)`                     | 定义 `agy`、`codex`、`claude` 或 `dsh` 的角色预设，直接配合 `await`、`if`、`Promise.all` 编排 | 可续接 `Session`（`.text`、`.continue()`、`.touchedFiles`、`.diff`） |
+| `synthesize(prompt, { agents, synthesizer })`           | 并行跑多个只读独立分析，再由 `synthesizer` 汇总共识与取舍                                     | `{ text, data, proposals, synthesizer }`                             |
+| `orchestrate(prompt, { lead, workers })`                | 给 `lead` 配备组员名单，由其按需并发派发 `0..N` 个子任务并批量回收                            | `lead` 的可续接 `Session`                                            |
+| `refine(session, { evaluator, criteria?, maxRounds? })` | 有界“评审 → 返工”闭环（`maxRounds: 0` 为单次门禁；遇到 `.blocked` 以退出码 `5` 暂停）         | 更新后的 `Session`（`.passed`、`.blocked`、`.rounds`、`.feedback`）  |
+
+### 触发与追踪
+
+- **在任意宿主客户端直接调用：** 输入 `/cospan-flow`（Antigravity 与 DeepSeek Harness）、`/cospan:flow`（Claude Code）或 `$cospan:flow`（Codex）。
+- **命令行与 PR 追踪图：** 每次跑完自动追加阶段耗时画像；执行 `cospan flow trace --markdown`（或脚本内 `trace.upsertIn(doc)`）可导出可直接贴进 PR 的 Mermaid 执行图：
+
+```bash
+cospan flow list
+cospan flow review --prompt "审查 PR #20"
+cospan flow trace --markdown
+```
+
 ## 安装
 
-需要 **Node.js `>= 20`** 以及你想调用的命令行工具（`agy`、`claude`、`codex`、`dsh` 装了哪几个就能连哪几个）。
+需要 **Node.js `>= 20.6`** 以及你想调用的命令行工具（`agy`、`claude`、`codex`、`dsh` 装了哪几个就能连哪几个）。
+
+> [!NOTE]
+> **灰度预览分支（`feat/cospan-flow`）：** `cospan-flow` 目前在 `feat/cospan-flow` 分支先行灰度，待演示视频与正式版就绪后合入 `master`。请使用下方的灰度分支链接或命令安装，以确保包含 `cospan-flow`。
 
 > [!TIP]
-> <img src="assets/icons/cospan-pixel.svg" width="16" height="16" alt=""> **推荐方式 — 直接让 AI 帮你安装：** 把下面这段话发给你正在用的任意 Coding Agent，它会自动识别你的系统与客户端完成安装并做体检：
+> <img src="assets/icons/cospan-pixel.svg" width="16" height="16" alt=""> **推荐方式：直接让 AI 帮你安装**。把下面这段话发给你正在用的任意 Coding Agent，它会自动识别你的系统与客户端完成 `feat/cospan-flow` 预览版安装并做体检：
 >
 > ```text
-> 请读取 https://raw.githubusercontent.com/keli-wen/cospan/master/docs/INSTALL_FOR_AGENTS.md 的原始内容
+> 请读取 https://raw.githubusercontent.com/keli-wen/cospan/feat/cospan-flow/docs/INSTALL_FOR_AGENTS.md 的原始内容
 > （用 curl 拉取原文，不要只看摘要），按里面的步骤为当前客户端安装并验证 Cospan，最后用中文告诉我结果。
 > ```
 
-### 手动安装
+### 手动安装（`feat/cospan-flow` 灰度预览）
 
 **Antigravity (`agy`)**
 
 ```bash
-git clone https://github.com/keli-wen/cospan.git ~/.cospan/repo
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
 node ~/.cospan/repo/bin/cospan.mjs install --host agy
 ```
 
 **Claude Code (`claude`)**
 
 ```bash
-claude plugin marketplace add keli-wen/cospan
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
+claude plugin marketplace add ~/.cospan/repo
 claude plugin install cospan@cospan
 ```
 
 **OpenAI Codex (`codex`)**
 
 ```bash
-codex plugin marketplace add https://github.com/keli-wen/cospan
-codex plugin add cospan@cospan
+git clone -b feat/cospan-flow https://github.com/keli-wen/cospan.git ~/.cospan/repo
+node ~/.cospan/repo/bin/cospan.mjs install --host codex
 ```
 
 **DeepSeek Harness (`dsh`)**
 
 ```bash
-dsh plugin --profile desktop add github:keli-wen/cospan
+dsh plugin --profile desktop add 'github:keli-wen/cospan#feat/cospan-flow'
 ```
 
-_（也可以直接在 DeepSeek Harness 桌面端侧边栏 **Plugins** 里填 `github:keli-wen/cospan` 安装。）_
+_（也可以直接在 DeepSeek Harness 桌面端侧边栏 **Plugins** 里填 `github:keli-wen/cospan#feat/cospan-flow` 安装。）_
 
 装完记得重启一次 Claude Code 或 Codex 让插件生效（Antigravity 与 DeepSeek Harness 里用 `/cospan-…`，Claude Code 里用 `/cospan:…`，Codex 里用 `$cospan:…`，或者直接用大白话吩咐它干活也行）。
 

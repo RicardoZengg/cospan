@@ -20,6 +20,39 @@ import { FAKE_FILES, MCP_SERVER } from '../helpers/paths.mjs';
 
 const { agy: FAKE_AGY, codex: FAKE_CODEX, claude: FAKE_CLAUDE, dsh: FAKE_DSH } = FAKE_FILES;
 
+function openMcpSession(serverPath, env = process.env) {
+  const child = spawn(process.execPath, [serverPath], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  const pending = new Map();
+  let buf = '';
+  child.stdout.on('data', (chunk) => {
+    buf += chunk.toString('utf8');
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const msg = JSON.parse(line);
+      if (pending.has(msg.id)) {
+        pending.get(msg.id)(msg);
+        pending.delete(msg.id);
+      }
+    }
+  });
+  let nextId = 1;
+  return {
+    rpc: (method, params) =>
+      new Promise((resolve) => {
+        const id = nextId++;
+        pending.set(id, resolve);
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      }),
+    async close() {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+      await Promise.race([closed, new Promise((r) => setTimeout(r, 3000))]);
+    },
+  };
+}
+
 function assertVerbatimSkillContract(skillText, targetId) {
   const frontmatterMatch = /^---\n([\s\S]*?)\n---\n/.exec(skillText);
   assert.ok(frontmatterMatch, `${targetId} SKILL.md must include YAML frontmatter`);
@@ -192,17 +225,9 @@ test('host installer mounts all detected targets and adheres to host schemas', a
 
     const agyPluginsRoot = path.join(tmp, 'agy-plugins');
     const agyRes = installForAgyHost({ discovered, pluginsRoot: agyPluginsRoot });
-    assert.deepEqual(agyRes.skills, [
-      'cospan-agy',
-      'cospan-codex',
-      'cospan-claude',
-      'cospan-dsh',
-      'cospan-jobs',
-    ]);
-    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'cospan-agy', 'SKILL.md')));
-    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'cospan-codex', 'SKILL.md')));
-    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'cospan-claude', 'SKILL.md')));
-    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'cospan-dsh', 'SKILL.md')));
+    const expAgySkills = 'cospan-agy cospan-codex cospan-claude cospan-dsh cospan-flow cospan-jobs';
+    assert.deepEqual(agyRes.skills, expAgySkills.split(' '));
+    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'cospan-flow', 'SKILL.md')));
     for (const id of ['agy', 'codex', 'claude', 'dsh']) {
       const agySkill = fs.readFileSync(
         path.join(agyRes.pluginDir, 'skills', `cospan-${id}`, 'SKILL.md'),
@@ -222,18 +247,12 @@ test('host installer mounts all detected targets and adheres to host schemas', a
     const agyManifest = JSON.parse(
       fs.readFileSync(path.join(agyRes.pluginDir, 'plugin.json'), 'utf8')
     );
-    const allowedAgyKeys = new Set([
-      'name',
-      'description',
-      'logo',
-      'suggestedPrompts',
-      'displayName',
-      'version',
-      'author',
-      'homepage',
-      'repository',
-      'disabled',
-    ]);
+    const allowedAgyKeys = new Set(
+      (
+        'name description logo suggestedPrompts displayName version author homepage ' +
+        'repository disabled'
+      ).split(' ')
+    );
     for (const key of Object.keys(agyManifest)) {
       assert.ok(allowedAgyKeys.has(key), `unexpected top-level key in agy plugin.json: ${key}`);
     }
@@ -249,13 +268,14 @@ test('host installer mounts all detected targets and adheres to host schemas', a
       packageRoot: codexPkgRoot,
       marketplaceRoot: marketRoot,
     });
-    assert.deepEqual(codexRes.skills, [
-      '$cospan:agy',
-      '$cospan:codex',
-      '$cospan:claude',
-      '$cospan:dsh',
-      'cospan:jobs',
-    ]);
+    const expCodex =
+      '$cospan:agy $cospan:codex $cospan:claude $cospan:dsh $cospan:flow cospan:jobs';
+    assert.deepEqual(codexRes.skills, expCodex.split(' '));
+    assert.ok(fs.existsSync(path.join(codexPkgRoot, 'skills', 'flow', 'SKILL.md')));
+    const codexPlugin = JSON.parse(
+      fs.readFileSync(path.join(codexPkgRoot, '.codex-plugin', 'plugin.json'), 'utf8')
+    );
+    assert.match(codexPlugin.description, /\$cospan:flow/);
     assertRenderedCodexSkills(codexPkgRoot);
 
     const mcpJson = JSON.parse(fs.readFileSync(path.join(codexPkgRoot, '.mcp.json'), 'utf8'));
@@ -279,15 +299,25 @@ test('host installer mounts all detected targets and adheres to host schemas', a
       assert.equal(marketServer.command, './mcp/run-mcp.sh');
       assert.equal(marketServer.args, undefined);
     }
-    assert.ok(fs.existsSync(path.join(marketPluginRoot, 'mcp', 'cospan-mcp.mjs')));
+    const marketMcpEntry = path.join(marketPluginRoot, 'mcp', 'cospan-mcp.mjs');
+    assert.ok(fs.existsSync(marketMcpEntry));
     assert.ok(fs.existsSync(path.join(marketPluginRoot, 'mcp', 'tools.mjs')));
+    assert.ok(fs.existsSync(path.join(marketPluginRoot, 'mcp', 'flow-tool.mjs')));
+    assert.ok(fs.existsSync(path.join(marketPluginRoot, 'mcp', 'exec.mjs')));
     await assertMarketplaceMcpLaunch(marketPluginRoot, marketServer, path.join(tmp, 'mcp-cfg'));
+    const marketMcp = openMcpSession(marketMcpEntry);
+    try {
+      const mList = await marketMcp.rpc('tools/list', {});
+      assert.ok(mList.result.tools.some((t) => t.name === 'cospan_send'));
+      assert.ok(mList.result.tools.some((t) => t.name === 'cospan_flow'));
+    } finally {
+      await marketMcp.close();
+    }
     assert.equal(durationToMs('5m'), 300000);
     assert.equal(JOB_EXIT_CODES.done, 0);
-    assert.equal(typeof parseCliArgs, 'function');
-    assert.equal(typeof repoRoot, 'function');
-    assert.equal(typeof workspaceStateDir, 'function');
-    assert.equal(typeof main, 'function');
+    for (const fn of [parseCliArgs, repoRoot, workspaceStateDir, main]) {
+      assert.equal(typeof fn, 'function');
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
@@ -314,53 +344,28 @@ test('dsh Cordis bundle registers cospan-* skills and native cospan_* tools', as
   assert.ok(registeredSkillProvider);
   const dshSkills = await registeredSkillProvider.list();
   assert.ok(dshSkills.some((s) => s.name === 'cospan-agy' && s.invocation.userInvocable === true));
+  assert.ok(dshSkills.some((s) => s.name === 'cospan-flow' && s.invocation.userInvocable === true));
   assert.ok(
     dshSkills.some((s) => s.name === 'cospan-jobs' && s.invocation.userInvocable === false)
   );
   assert.ok(registeredDshTools.some((t) => t.name === 'cospan_send'));
   assert.ok(registeredDshTools.some((t) => t.name === 'cospan_wait'));
+  assert.ok(registeredDshTools.some((t) => t.name === 'cospan_flow'));
 });
 
 test('stdio MCP server handles initialize, tools/list, cospan_send, and cospan_wait', async () => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-mcp-repo-'));
   spawnSync('git', ['init', '-q'], { cwd: repo });
 
-  const child = spawn(process.execPath, [MCP_SERVER], {
-    env: {
-      ...process.env,
-      AGY_BIN: FAKE_AGY,
-      CODEX_BIN: FAKE_CODEX,
-      COSPAN_HOME: `${repo}-cfg`,
-      COSPAN_CONFIG_DIR: `${repo}-cfg`,
-      COSPAN_CALLER_HOST: '',
-    },
-    stdio: ['pipe', 'pipe', 'pipe'],
+  const mcp = openMcpSession(MCP_SERVER, {
+    ...process.env,
+    AGY_BIN: FAKE_AGY,
+    CODEX_BIN: FAKE_CODEX,
+    COSPAN_HOME: `${repo}-cfg`,
+    COSPAN_CONFIG_DIR: `${repo}-cfg`,
+    COSPAN_CALLER_HOST: '',
   });
-
-  const childClosed = new Promise((resolve) => child.once('close', resolve));
-  const pending = new Map();
-  let buf = '';
-  child.stdout.on('data', (chunk) => {
-    buf += chunk.toString('utf8');
-    const lines = buf.split('\n');
-    buf = lines.pop() || '';
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      const msg = JSON.parse(line);
-      if (pending.has(msg.id)) {
-        pending.get(msg.id)(msg);
-        pending.delete(msg.id);
-      }
-    }
-  });
-
-  let nextId = 1;
-  const rpc = (method, params) =>
-    new Promise((resolve) => {
-      const id = nextId++;
-      pending.set(id, resolve);
-      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
-    });
+  const { rpc } = mcp;
 
   try {
     const init = await rpc('initialize', {
@@ -379,6 +384,9 @@ test('stdio MCP server handles initialize, tools/list, cospan_send, and cospan_w
     assert.ok(waitTool);
     assert.equal(waitTool.inputSchema.properties.ids.type, 'array');
     assert.deepEqual(waitTool.inputSchema.required, ['cwd']);
+    const flowTool = list.result.tools.find((t) => t.name === 'cospan_flow');
+    assert.ok(flowTool);
+    assert.match(flowTool.description, /\.cospan\/flows\/<name>\/flow\.mjs/);
 
     const sendCall = await rpc('tools/call', {
       name: 'cospan_send',
@@ -435,10 +443,7 @@ test('stdio MCP server handles initialize, tools/list, cospan_send, and cospan_w
       else process.env.COSPAN_HOME = prevHome;
     }
   } finally {
-    if (child.exitCode === null && child.signalCode === null) {
-      child.kill('SIGTERM');
-    }
-    await Promise.race([childClosed, new Promise((r) => setTimeout(r, 3000))]);
+    await mcp.close();
     fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     fs.rmSync(`${repo}-cfg`, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }

@@ -1,11 +1,16 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TARGET_MODEL_SHORTCUTS } from './config.mjs';
+import { listActiveTargetIds } from './drivers/index.mjs';
 
 const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const PACKAGE_ROOT = path.resolve(SELF_DIR, '..');
 export const COSPAN_BIN_PATH = path.join(PACKAGE_ROOT, 'bin', 'cospan.mjs');
 export const SIDECAR_SERVER_PATH = path.join(PACKAGE_ROOT, 'src', 'sidecar', 'server.mjs');
+
+export function resolveCospanBinPath() {
+  return process.env.COSPAN_BIN || COSPAN_BIN_PATH;
+}
 
 function shellQuote(p) {
   return `"${String(p).replaceAll('\\', '/').replaceAll('"', '\\"')}"`;
@@ -15,7 +20,7 @@ export function cliCommandPrefix(cospanBin = COSPAN_BIN_PATH) {
   return `node ${shellQuote(cospanBin)}`;
 }
 
-export const MOUNTABLE_TARGET_IDS = ['agy', 'codex', 'claude', 'dsh'];
+export const MOUNTABLE_TARGET_IDS = listActiveTargetIds();
 
 const TARGET_DOCS = {
   codex: {
@@ -406,6 +411,7 @@ export function renderCodexHostJobsSkill() {
     `(or \`last: true\`).\n` +
     `- \`cospan_result\` — read the stored output of a finished \`job_id\`.\n` +
     `- \`cospan_cancel\` — cancel a running \`job_id\`.\n` +
-    `- \`cospan_status\` — list recorded jobs for \`cwd\`.\n`
+    `- \`cospan_status\` — list recorded jobs for \`cwd\`.\n` +
+    `- \`cospan_flow\` — launch, list, or inspect traces of programmable \`.mjs\` workflows.\n`
   );
 }

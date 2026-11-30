@@ -10,6 +10,6 @@
   "suggestedPrompts": [
     "Use cospan-codex in --readonly mode to review our current git diff",
     "Use cospan-agy with --model hydrogen --effort xhigh to review this design",
-    "Continue the latest cospan job with a follow-up question"
+    "Use cospan-flow to list or run saved multi-agent workflows in this workspace"
   ]
 }
