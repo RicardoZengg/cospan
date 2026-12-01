@@ -55,6 +55,36 @@ const DSH_YAML = [
   '',
 ].join('\n');
 
+const DSH_SECOND_PROFILE_YAML = [
+  '- id: llm-pi-ai',
+  '  name: magpie',
+  '  config:',
+  '    providers:',
+  '      aidock:',
+  '        models:',
+  '          - id: deepseek-v4-1-flash-261017',
+  '            name: DeepSeek V4.1 Flash (Aidock)',
+  '            reasoningEfforts:',
+  '              low: low',
+  '              high: high',
+  '- id: agent-default-model',
+  '  config:',
+  '    provider: magpie',
+  '',
+].join('\n');
+
+// The dsh target honours DSH_HOME, so isolate it the same way.
+function withDshHome(root, fn) {
+  const prev = process.env.DSH_HOME;
+  process.env.DSH_HOME = root;
+  try {
+    return fn();
+  } finally {
+    if (prev === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = prev;
+  }
+}
+
 function withTempHome(fn) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-test-'));
   const prevHome = process.env.COSPAN_HOME;
@@ -101,6 +131,70 @@ test('parseDshProfileModels prefixes the provider and keeps declared efforts', (
   // A provider without reasoningEfforts falls back to the native dsh set.
   const plain = models.find((m) => m.id === 'other/plain-model');
   assert.deepEqual(plain.efforts, ['off', 'low', 'high', 'max']);
+});
+
+test('discoverTargetModels merges every dsh profile and provider', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-dsh-'));
+  try {
+    const root = path.join(home, '.dsh');
+    const files = new Map([
+      [path.join(root, 'profiles', 'desktop', 'cordis.patch.yml'), DSH_YAML],
+      [path.join(root, 'profiles', 'headless', 'cordis.patch.yml'), DSH_SECOND_PROFILE_YAML],
+    ]);
+    const result = withDshHome(root, () =>
+      discoverTargetModels('dsh', {
+        cachePath: path.join(home, 'models-cache.json'),
+        deps: {
+          home,
+          resolveBinary: () => null,
+          run: () => ({ status: 0, stdout: '' }),
+          readFile: (file) => {
+            if (!files.has(file)) throw new Error(`missing ${file}`);
+            return files.get(file);
+          },
+          readdir: () => [
+            { name: 'desktop', isDirectory: () => true },
+            { name: 'headless', isDirectory: () => true },
+            { name: 'node_modules', isDirectory: () => true },
+          ],
+        },
+      })
+    );
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('magpie/group/hy4'), ids.join(','));
+    assert.ok(ids.includes('aidock/deepseek-v4-1-flash-261017'), ids.join(','));
+    assert.match(result.source, /2 files/u);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels falls back to builtin dsh providers', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-dsh-builtin-'));
+  try {
+    const result = withDshHome(path.join(home, '.dsh'), () =>
+      discoverTargetModels('dsh', {
+        cachePath: path.join(home, 'models-cache.json'),
+        deps: {
+          home,
+          resolveBinary: () => null,
+          run: () => ({ status: 0, stdout: '' }),
+          readFile: () => {
+            throw new Error('missing');
+          },
+          readdir: () => {
+            throw new Error('missing');
+          },
+        },
+      })
+    );
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('deepseek-official/deepseek-flash'), ids.join(','));
+    assert.ok(ids.includes('deepseek-official/deepseek-v4-pro'), ids.join(','));
+    assert.match(result.warning, /builtin/u);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test('discoverTargetModels caches and honours refresh', () => {

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { cospanHomeDir } from './config.mjs';
+import { BUILTIN_CONFIG, cospanHomeDir } from './config.mjs';
 import { resolveTargetBinary } from './targets.mjs';
 
 export const MODEL_TARGETS = ['agy', 'codex', 'dsh', 'claude'];
@@ -202,13 +202,77 @@ function defaultRun(bin, args) {
   return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
 }
 
-function dshProfileCandidates(home) {
-  const root = process.env.DSH_HOME || path.join(home, '.dsh');
-  return [
-    path.join(root, 'profiles', 'headless', 'cordis.patch.yml'),
-    path.join(root, 'profiles', 'desktop', 'cordis.patch.yml'),
-    path.join(root, 'cordis.patch.yml'),
-  ];
+function dshHomeDir(home) {
+  return process.env.DSH_HOME || path.join(home, '.dsh');
+}
+
+// Every place DSH keeps a provider catalog: the root patch plus each profile patch.
+function dshConfigCandidates(home, readdir) {
+  const root = dshHomeDir(home);
+  const files = [path.join(root, 'cordis.patch.yml')];
+  let profiles = [];
+  try {
+    profiles = readdir(path.join(root, 'profiles'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+      .map((entry) => entry.name)
+      .sort();
+  } catch {}
+  for (const name of profiles) files.push(path.join(root, 'profiles', name, 'cordis.patch.yml'));
+  return files;
+}
+
+function mergeModelLists(lists) {
+  const byId = new Map();
+  for (const list of lists) {
+    for (const model of list) {
+      const existing = byId.get(model.id);
+      if (!existing) {
+        byId.set(model.id, { ...model, efforts: [...model.efforts] });
+        continue;
+      }
+      existing.efforts = sortEfforts([...existing.efforts, ...model.efforts]);
+    }
+  }
+  return [...byId.values()];
+}
+
+// DSH ships provider catalogs (deepseek-official and friends) inside the app bundle rather
+// than in user config, so mirror the ids cospan itself already maps for this target.
+function builtinDshModels() {
+  const provider = BUILTIN_CONFIG.defaults?.dsh?.provider || 'deepseek-official';
+  const models = [];
+  for (const id of new Set(Object.values(BUILTIN_CONFIG.mappings?.dsh || {}))) {
+    if (!id || id.includes('/')) continue;
+    models.push({ id: `${provider}/${id}`, label: id, efforts: [...DSH_FALLBACK_EFFORTS] });
+  }
+  return models;
+}
+
+function probeDshModels(deps, readFile) {
+  const found = [];
+  const used = [];
+  for (const file of dshConfigCandidates(deps.home, deps.readdir)) {
+    try {
+      const parsed = parseDshProfileModels(readFile(file));
+      if (!parsed.models.length) continue;
+      found.push(parsed.models);
+      used.push(file);
+    } catch {}
+  }
+  const models = mergeModelLists(found);
+  if (models.length) {
+    const source = used.length === 1 ? used[0] : `dsh profiles (${used.length} files)`;
+    return { source, models };
+  }
+  const builtin = builtinDshModels();
+  if (builtin.length) {
+    return {
+      source: 'dsh builtin defaults',
+      models: builtin,
+      warning: 'no dsh profile models found; using builtin provider defaults',
+    };
+  }
+  return { source: 'missing', models: [], warning: 'no dsh profile models found; using shortcuts' };
 }
 
 function resolveCodexCatalogFile(codexHome, readFile) {
@@ -252,19 +316,7 @@ function probeTarget(target, deps) {
       warning: 'no codex model catalog found; using shortcuts',
     };
   }
-  if (target === 'dsh') {
-    for (const file of dshProfileCandidates(home)) {
-      try {
-        const parsed = parseDshProfileModels(readFile(file));
-        if (parsed.models.length) return { source: file, models: parsed.models };
-      } catch {}
-    }
-    return {
-      source: 'missing',
-      models: [],
-      warning: 'no dsh profile models found; using shortcuts',
-    };
-  }
+  if (target === 'dsh') return probeDshModels(deps, readFile);
   if (target === 'claude') {
     return {
       source: binary ? 'claude (no model list)' : 'missing',
@@ -283,6 +335,16 @@ function readCacheFile(cachePath, readFile) {
   }
 }
 
+function resolveDeps(deps) {
+  return {
+    home: deps.home || os.homedir(),
+    resolveBinary: deps.resolveBinary || resolveTargetBinary,
+    run: deps.run || defaultRun,
+    readFile: deps.readFile || ((p) => fs.readFileSync(p, 'utf8')),
+    readdir: deps.readdir || ((p, o) => fs.readdirSync(p, o)),
+  };
+}
+
 export function discoverTargetModels(target, options = {}) {
   const {
     refresh = false,
@@ -291,12 +353,7 @@ export function discoverTargetModels(target, options = {}) {
     writeCache = true,
     deps = {},
   } = options;
-  const resolved = {
-    home: deps.home || os.homedir(),
-    resolveBinary: deps.resolveBinary || resolveTargetBinary,
-    run: deps.run || defaultRun,
-    readFile: deps.readFile || ((p) => fs.readFileSync(p, 'utf8')),
-  };
+  const resolved = resolveDeps(deps);
   const cached = readCacheFile(cachePath, resolved.readFile);
   const hit = cached?.targets?.[target];
   if (!refresh && hit && now - Number(hit.fetched_at || 0) < MODELS_CACHE_TTL_MS) {
