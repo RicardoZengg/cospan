@@ -1284,106 +1284,374 @@ body[data-ds-dark-theme] .cospan-board,
 @media (prefers-reduced-motion: reduce) {
   .cospan-pixel-hourglass,
   .cospan-refresh-glyph,
-  .cospan-disclosure {
+  .cospan-disclosure,
+  .cospan-model-hint[data-state='loading']::before {
     animation: none !important;
     transition: none !important;
   }
 }
 
+@keyframes cospan-model-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* Model & effort picker */
 .cospan-model-section {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.18));
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cospan-border);
+}
+
+.cospan-model-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cospan-model-toggle {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
-  padding: 0;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  min-height: 28px;
+  padding: 4px 6px;
   border: 0;
+  border-radius: 7px;
   background: transparent;
-  color: var(--dsw-alias-label-secondary, inherit);
+  color: var(--cospan-secondary);
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
   cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.cospan-model-toggle:hover,
+.cospan-model-toggle[aria-expanded='true'] {
+  color: var(--cospan-ink);
+}
+
+.cospan-model-toggle:hover {
+  background: var(--cospan-surface-hover);
+}
+
+.cospan-model-toggle:hover .cospan-disclosure:not([data-open='true']) {
+  transform: translateX(1.5px);
+  opacity: 1;
+}
+
+.cospan-model-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
+}
+
+.cospan-model-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cospan-model-body {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .cospan-model-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--cospan-border);
+  background: var(--cospan-surface-subtle);
+  transition: border-color 0.12s ease;
+}
+
+.cospan-model-row[data-configured='true'] {
+  border-color: var(--cospan-border-strong);
 }
 
 .cospan-model-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+
+.cospan-model-anchor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.cospan-model-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--cospan-surface);
+  border: 1px solid var(--cospan-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.cospan-model-icon svg {
+  width: 12px;
+  height: 12px;
+  display: block;
 }
 
 .cospan-model-target {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--dsw-alias-label-primary, inherit);
+  line-height: 1.2;
+  color: var(--cospan-ink);
 }
 
 .cospan-model-source {
+  min-width: 0;
   font-size: 10px;
-  opacity: 0.6;
+  line-height: 1.2;
+  color: var(--cospan-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.cospan-model-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .cospan-model-line {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 82px;
+  align-items: center;
+  gap: 8px;
+}
+
+.cospan-model-kind {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--cospan-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cospan-select-wrap {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.cospan-model-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0 24px 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--cospan-border);
+  background: var(--cospan-surface-elevated);
+  color: var(--cospan-secondary);
+  color-scheme: inherit;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.cospan-effort-select {
+  padding: 0 22px 0 7px;
+  font-size: 11px;
+}
+
+.cospan-model-select:hover:not(:disabled) {
+  border-color: var(--cospan-border-strong);
+  color: var(--cospan-ink);
+}
+
+.cospan-model-select[data-selected='true'] {
+  border-color: var(--cospan-blue);
+  background: var(--cospan-blue-tint);
+  color: var(--cospan-ink);
+  font-weight: 500;
+}
+
+.cospan-model-select[data-selected='true']:hover:not(:disabled) {
+  border-color: var(--cospan-blue-ink);
+}
+
+.cospan-model-select:focus-visible {
+  outline: none;
+  border-color: var(--cospan-orange);
+  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
+}
+
+.cospan-model-select:disabled {
+  border-style: dashed;
+  border-color: var(--cospan-border);
+  background: transparent;
+  color: var(--cospan-muted);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.cospan-select-chevron {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cospan-muted);
+  pointer-events: none;
+  transition:
+    color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.cospan-select-wrap:hover .cospan-select-chevron {
+  color: var(--cospan-ink);
+}
+
+.cospan-select-wrap[data-selected='true'] .cospan-select-chevron {
+  color: var(--cospan-blue-ink);
+}
+
+.cospan-select-wrap[data-disabled='true'] .cospan-select-chevron {
+  color: var(--cospan-muted);
+  opacity: 0.4;
+}
+
+.cospan-model-hint {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--cospan-border);
+  background: var(--cospan-surface-subtle);
+  color: var(--cospan-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cospan-model-hint[data-state='loading']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cospan-blue);
+  flex: none;
+  animation: cospan-model-pulse 1.4s ease-in-out infinite;
+}
+
+.cospan-model-hint[data-state='error'] {
+  border-style: solid;
+  border-color: var(--cospan-border);
+  border-left: 2px solid var(--cospan-red);
+  color: var(--cospan-secondary);
+}
+
+.cospan-model-hint[data-state='empty'] {
+  background: transparent;
+  color: var(--cospan-muted);
+  justify-content: center;
+}
+
+.cospan-model-hint.is-inline {
+  padding: 2px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cospan-muted);
+  justify-content: flex-start;
+}
+
+.cospan-model-hint.is-inline[data-state='error'] {
+  border-left: none;
+  color: var(--cospan-red-ink);
+}
+
+.cospan-model-notice {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cospan-border);
+  background: var(--cospan-surface-subtle);
+  color: var(--cospan-secondary);
+  font-size: 11px;
+  line-height: 1.4;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.cospan-model-kind {
-  width: 28px;
+.cospan-model-notice::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
   flex: none;
-  font-size: 11px;
-  opacity: 0.7;
+  background: var(--cospan-green);
 }
 
-.cospan-model-select {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: var(--dsw-radius-sm, 6px);
-  border: 0.5px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.22));
-  background: transparent;
-  color: var(--dsw-alias-label-primary, inherit);
-  font-size: 11px;
-  font-family: inherit;
+.cospan-model-notice[data-tone='ok'] {
+  border-color: var(--cospan-green);
+  background: var(--cospan-green-tint);
+  color: var(--cospan-green-ink);
 }
 
-.cospan-effort-select {
-  flex: none;
-  width: 96px;
+.cospan-model-notice[data-tone='error'] {
+  border-color: var(--cospan-red);
+  background: var(--cospan-red-tint);
+  color: var(--cospan-red-ink);
 }
 
-.cospan-model-hint,
-.cospan-model-notice {
-  font-size: 11px;
-  opacity: 0.7;
-}
-
-.cospan-model-notice {
-  margin-top: 6px;
+.cospan-model-notice[data-tone='error']::before {
+  background: var(--cospan-red);
 }
 
 .cospan-model-section[hidden],
-.cospan-model-body[hidden] {
+.cospan-model-body[hidden],
+.cospan-model-notice[hidden] {
   display: none;
 }
 `;
@@ -1770,6 +2038,11 @@ body[data-ds-dark-theme] .cospan-board,
         '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+      const SELECT_CHEVRON_SVG =
+        '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+        '<path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.6" ' +
+        'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
       function createDisclosureEl(open, size) {
         const px = size === 'sm' ? 14 : 16;
         const span = el('span', 'cospan-disclosure');
@@ -2120,6 +2393,7 @@ body[data-ds-dark-theme] .cospan-board,
           modelsError: '',
           modelsExpanded: false,
           modelsNotice: '',
+          modelsNoticeTone: '',
           pollTimer: null,
           tickTimer: null,
         };
@@ -2824,13 +3098,14 @@ body[data-ds-dark-theme] .cospan-board,
           const header = el('div', 'cospan-model-header');
           modelToggle = el('button', 'cospan-model-toggle');
           modelToggle.type = 'button';
-          modelChevron = createDisclosureEl(false, 'md');
+          modelChevron = createDisclosureEl(false, 'sm');
           modelTitle = el('span', 'cospan-model-title');
           modelToggle.append(modelChevron, modelTitle);
           header.appendChild(modelToggle);
           modelBody = el('div', 'cospan-model-body');
           modelBody.hidden = true;
           modelNotice = el('div', 'cospan-model-notice');
+          modelNotice.hidden = true;
           modelSection.append(header, modelBody, modelNotice);
           capBody.appendChild(modelSection);
           modelToggle.addEventListener('click', () => {
@@ -2874,16 +3149,31 @@ body[data-ds-dark-theme] .cospan-board,
               state.models.defaults = defaults;
             }
             state.modelsNotice = t().modelSaved;
+            state.modelsNoticeTone = 'ok';
           } catch (err) {
             state.modelsNotice = `${t().modelSaveFailed}: ${err.message}`;
+            state.modelsNoticeTone = 'error';
           }
           renderModels();
         }
 
+        function createSelectField(selectEl, extraWrapClass) {
+          const wrap = el(
+            'div',
+            extraWrapClass ? `cospan-select-wrap ${extraWrapClass}` : 'cospan-select-wrap'
+          );
+          const chevron = el('span', 'cospan-select-chevron');
+          chevron.setAttribute('aria-hidden', 'true');
+          chevron.appendChild(svgNode(SELECT_CHEVRON_SVG));
+          wrap.append(selectEl, chevron);
+          return wrap;
+        }
+
         function buildModelLine(tr, targetId, kind, models, targetDefaults) {
           const isAsk = kind === 'ask';
+          const kindLabel = isAsk ? tr.askLabel : tr.sendLabel;
           const line = el('div', 'cospan-model-line');
-          line.appendChild(el('span', 'cospan-model-kind', isAsk ? tr.askLabel : tr.sendLabel));
+          line.appendChild(el('span', 'cospan-model-kind', kindLabel));
 
           const choices = [
             { value: 'inherit', label: tr.inheritLabel, efforts: [] },
@@ -2898,38 +3188,84 @@ body[data-ds-dark-theme] .cospan-board,
           const currentEffort = (isAsk ? targetDefaults.askEffort : targetDefaults.effort) || 'inherit';
 
           const modelSelect = el('select', 'cospan-model-select');
-          modelSelect.setAttribute('aria-label', `${targetId} ${isAsk ? tr.askLabel : tr.sendLabel}`);
+          modelSelect.setAttribute('aria-label', `${targetId} ${kindLabel}`);
+          let matchedModel = false;
           for (const choice of choices) {
             const option = el('option', '', choice.label);
             option.value = choice.value;
-            option.selected = choice.value === currentModel;
+            option.title = choice.label;
+            const isCurrent = choice.value === currentModel;
+            option.selected = isCurrent;
+            if (isCurrent) matchedModel = true;
             modelSelect.appendChild(option);
           }
+          modelSelect.value = matchedModel ? currentModel : 'inherit';
+          const modelWrap = createSelectField(modelSelect, 'is-model');
+
+          const syncModelSelect = () => {
+            const chosen = choices.find((choice) => choice.value === modelSelect.value) || choices[0];
+            const isSelected = Boolean(chosen && chosen.value !== 'inherit');
+            modelSelect.title = chosen ? chosen.label : '';
+            modelSelect.dataset.selected = String(isSelected);
+            modelWrap.dataset.selected = String(isSelected);
+          };
 
           const effortSelect = el('select', 'cospan-model-select cospan-effort-select');
+          effortSelect.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
+          const effortWrap = createSelectField(effortSelect, 'is-effort');
+
+          const syncEffortSelect = () => {
+            const isDisabled = Boolean(effortSelect.disabled);
+            const val = effortSelect.value || 'inherit';
+            const isSelected = !isDisabled && val !== 'inherit';
+            effortSelect.title = val === 'inherit' ? tr.inheritLabel : val;
+            effortSelect.dataset.selected = String(isSelected);
+            effortWrap.dataset.selected = String(isSelected);
+            effortWrap.dataset.disabled = String(isDisabled);
+          };
+
           const fillEfforts = () => {
             effortSelect.textContent = '';
             const chosen = choices.find((choice) => choice.value === modelSelect.value);
             const efforts = (chosen && chosen.efforts) || [];
-            for (const value of ['inherit', ...efforts]) {
-              const option = el('option', '', value === 'inherit' ? tr.inheritLabel : value);
+            const effortValues = ['inherit', ...efforts];
+            let matchedEffort = false;
+            for (const value of effortValues) {
+              const label = value === 'inherit' ? tr.inheritLabel : value;
+              const option = el('option', '', label);
               option.value = value;
-              option.selected = value === currentEffort;
+              option.title = label;
+              const isCurrent = value === currentEffort;
+              option.selected = isCurrent;
+              if (isCurrent) matchedEffort = true;
               effortSelect.appendChild(option);
             }
+            effortSelect.value = matchedEffort ? currentEffort : 'inherit';
             effortSelect.disabled = !efforts.length;
+            syncEffortSelect();
           };
+
+          syncModelSelect();
           fillEfforts();
           modelSelect.addEventListener('change', () => {
+            syncModelSelect();
             fillEfforts();
             void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', modelSelect.value);
           });
           effortSelect.addEventListener('change', () => {
+            syncEffortSelect();
             void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', effortSelect.value);
           });
 
-          line.append(modelSelect, effortSelect);
+          line.append(modelWrap, effortWrap);
           return line;
+        }
+
+        function hasTargetOverride(targetDefaults) {
+          if (!targetDefaults) return false;
+          return ['model', 'effort', 'askModel', 'askEffort'].some(
+            (k) => targetDefaults[k] && targetDefaults[k] !== 'inherit'
+          );
         }
 
         function renderModels() {
@@ -2939,22 +3275,28 @@ body[data-ds-dark-theme] .cospan-board,
           modelSection.hidden = !available;
           if (!available) return;
           modelTitle.textContent = tr.modelsTitle;
-          const nextChev = createDisclosureEl(state.modelsExpanded, 'md');
+          const nextChev = createDisclosureEl(state.modelsExpanded, 'sm');
           modelChevron.replaceWith(nextChev);
           modelChevron = nextChev;
           modelToggle.setAttribute('aria-expanded', String(state.modelsExpanded));
           modelToggle.title = tr.modelsHint;
           modelBody.hidden = !state.modelsExpanded;
           modelNotice.textContent = state.modelsNotice || '';
+          modelNotice.dataset.tone = state.modelsNoticeTone || 'ok';
+          modelNotice.hidden = !state.modelsExpanded || !state.modelsNotice;
           if (!state.modelsExpanded) return;
 
           modelBody.textContent = '';
           if (state.modelsLoading) {
-            modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsLoading));
+            const loadingEl = el('div', 'cospan-model-hint', tr.modelsLoading);
+            loadingEl.dataset.state = 'loading';
+            modelBody.appendChild(loadingEl);
             return;
           }
           if (state.modelsError) {
-            modelBody.appendChild(el('div', 'cospan-model-hint', state.modelsError));
+            const errEl = el('div', 'cospan-model-hint', state.modelsError);
+            errEl.dataset.state = 'error';
+            modelBody.appendChild(errEl);
             return;
           }
           const discovered = (state.models && state.models.targets) || {};
@@ -2964,27 +3306,51 @@ body[data-ds-dark-theme] .cospan-board,
             const info = discovered[targetId];
             if (!info) continue;
             rendered += 1;
+            const targetDefaults = defaults[targetId] || {};
             const row = el('div', 'cospan-model-row');
+            row.dataset.configured = String(hasTargetOverride(targetDefaults));
+
             const head = el('div', 'cospan-model-head');
-            head.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
+            const anchor = el('span', 'cospan-model-anchor');
+            if (TARGET_PIXEL_SVGS[targetId]) {
+              const icon = el('span', 'cospan-model-icon');
+              icon.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
+              anchor.appendChild(icon);
+            }
+            anchor.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
+            head.appendChild(anchor);
             if (info.source) {
-              head.appendChild(el('span', 'cospan-model-source cospan-mono', info.source));
+              const sourceEl = el('span', 'cospan-model-source cospan-mono', info.source);
+              sourceEl.title = info.source;
+              head.appendChild(sourceEl);
             }
             row.appendChild(head);
+
             const models = Array.isArray(info.models) ? info.models : [];
             if (!models.length) {
-              row.appendChild(
-                el('div', 'cospan-model-hint', info.warning || info.error || tr.modelsEmpty)
+              const emptyHint = el(
+                'div',
+                'cospan-model-hint is-inline',
+                info.warning || info.error || tr.modelsEmpty
               );
+              emptyHint.dataset.state = info.error ? 'error' : 'empty';
+              row.appendChild(emptyHint);
               modelBody.appendChild(row);
               continue;
             }
-            const targetDefaults = defaults[targetId] || {};
-            row.appendChild(buildModelLine(tr, targetId, 'send', models, targetDefaults));
-            row.appendChild(buildModelLine(tr, targetId, 'ask', models, targetDefaults));
+            const lines = el('div', 'cospan-model-lines');
+            lines.append(
+              buildModelLine(tr, targetId, 'send', models, targetDefaults),
+              buildModelLine(tr, targetId, 'ask', models, targetDefaults)
+            );
+            row.appendChild(lines);
             modelBody.appendChild(row);
           }
-          if (!rendered) modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsEmpty));
+          if (!rendered) {
+            const emptyEl = el('div', 'cospan-model-hint', tr.modelsEmpty);
+            emptyEl.dataset.state = 'empty';
+            modelBody.appendChild(emptyEl);
+          }
         }
 
         function renderHeaderAndCaps() {

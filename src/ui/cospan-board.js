@@ -380,6 +380,11 @@ const CospanBoard = (function () {
     '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  const SELECT_CHEVRON_SVG =
+    '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.6" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function createDisclosureEl(open, size) {
     const px = size === 'sm' ? 14 : 16;
     const span = el('span', 'cospan-disclosure');
@@ -730,6 +735,7 @@ const CospanBoard = (function () {
       modelsError: '',
       modelsExpanded: false,
       modelsNotice: '',
+      modelsNoticeTone: '',
       pollTimer: null,
       tickTimer: null,
     };
@@ -1434,13 +1440,14 @@ const CospanBoard = (function () {
       const header = el('div', 'cospan-model-header');
       modelToggle = el('button', 'cospan-model-toggle');
       modelToggle.type = 'button';
-      modelChevron = createDisclosureEl(false, 'md');
+      modelChevron = createDisclosureEl(false, 'sm');
       modelTitle = el('span', 'cospan-model-title');
       modelToggle.append(modelChevron, modelTitle);
       header.appendChild(modelToggle);
       modelBody = el('div', 'cospan-model-body');
       modelBody.hidden = true;
       modelNotice = el('div', 'cospan-model-notice');
+      modelNotice.hidden = true;
       modelSection.append(header, modelBody, modelNotice);
       capBody.appendChild(modelSection);
       modelToggle.addEventListener('click', () => {
@@ -1484,16 +1491,31 @@ const CospanBoard = (function () {
           state.models.defaults = defaults;
         }
         state.modelsNotice = t().modelSaved;
+        state.modelsNoticeTone = 'ok';
       } catch (err) {
         state.modelsNotice = `${t().modelSaveFailed}: ${err.message}`;
+        state.modelsNoticeTone = 'error';
       }
       renderModels();
     }
 
+    function createSelectField(selectEl, extraWrapClass) {
+      const wrap = el(
+        'div',
+        extraWrapClass ? `cospan-select-wrap ${extraWrapClass}` : 'cospan-select-wrap'
+      );
+      const chevron = el('span', 'cospan-select-chevron');
+      chevron.setAttribute('aria-hidden', 'true');
+      chevron.appendChild(svgNode(SELECT_CHEVRON_SVG));
+      wrap.append(selectEl, chevron);
+      return wrap;
+    }
+
     function buildModelLine(tr, targetId, kind, models, targetDefaults) {
       const isAsk = kind === 'ask';
+      const kindLabel = isAsk ? tr.askLabel : tr.sendLabel;
       const line = el('div', 'cospan-model-line');
-      line.appendChild(el('span', 'cospan-model-kind', isAsk ? tr.askLabel : tr.sendLabel));
+      line.appendChild(el('span', 'cospan-model-kind', kindLabel));
 
       const choices = [
         { value: 'inherit', label: tr.inheritLabel, efforts: [] },
@@ -1508,38 +1530,84 @@ const CospanBoard = (function () {
       const currentEffort = (isAsk ? targetDefaults.askEffort : targetDefaults.effort) || 'inherit';
 
       const modelSelect = el('select', 'cospan-model-select');
-      modelSelect.setAttribute('aria-label', `${targetId} ${isAsk ? tr.askLabel : tr.sendLabel}`);
+      modelSelect.setAttribute('aria-label', `${targetId} ${kindLabel}`);
+      let matchedModel = false;
       for (const choice of choices) {
         const option = el('option', '', choice.label);
         option.value = choice.value;
-        option.selected = choice.value === currentModel;
+        option.title = choice.label;
+        const isCurrent = choice.value === currentModel;
+        option.selected = isCurrent;
+        if (isCurrent) matchedModel = true;
         modelSelect.appendChild(option);
       }
+      modelSelect.value = matchedModel ? currentModel : 'inherit';
+      const modelWrap = createSelectField(modelSelect, 'is-model');
+
+      const syncModelSelect = () => {
+        const chosen = choices.find((choice) => choice.value === modelSelect.value) || choices[0];
+        const isSelected = Boolean(chosen && chosen.value !== 'inherit');
+        modelSelect.title = chosen ? chosen.label : '';
+        modelSelect.dataset.selected = String(isSelected);
+        modelWrap.dataset.selected = String(isSelected);
+      };
 
       const effortSelect = el('select', 'cospan-model-select cospan-effort-select');
+      effortSelect.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
+      const effortWrap = createSelectField(effortSelect, 'is-effort');
+
+      const syncEffortSelect = () => {
+        const isDisabled = Boolean(effortSelect.disabled);
+        const val = effortSelect.value || 'inherit';
+        const isSelected = !isDisabled && val !== 'inherit';
+        effortSelect.title = val === 'inherit' ? tr.inheritLabel : val;
+        effortSelect.dataset.selected = String(isSelected);
+        effortWrap.dataset.selected = String(isSelected);
+        effortWrap.dataset.disabled = String(isDisabled);
+      };
+
       const fillEfforts = () => {
         effortSelect.textContent = '';
         const chosen = choices.find((choice) => choice.value === modelSelect.value);
         const efforts = (chosen && chosen.efforts) || [];
-        for (const value of ['inherit', ...efforts]) {
-          const option = el('option', '', value === 'inherit' ? tr.inheritLabel : value);
+        const effortValues = ['inherit', ...efforts];
+        let matchedEffort = false;
+        for (const value of effortValues) {
+          const label = value === 'inherit' ? tr.inheritLabel : value;
+          const option = el('option', '', label);
           option.value = value;
-          option.selected = value === currentEffort;
+          option.title = label;
+          const isCurrent = value === currentEffort;
+          option.selected = isCurrent;
+          if (isCurrent) matchedEffort = true;
           effortSelect.appendChild(option);
         }
+        effortSelect.value = matchedEffort ? currentEffort : 'inherit';
         effortSelect.disabled = !efforts.length;
+        syncEffortSelect();
       };
+
+      syncModelSelect();
       fillEfforts();
       modelSelect.addEventListener('change', () => {
+        syncModelSelect();
         fillEfforts();
         void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', modelSelect.value);
       });
       effortSelect.addEventListener('change', () => {
+        syncEffortSelect();
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', effortSelect.value);
       });
 
-      line.append(modelSelect, effortSelect);
+      line.append(modelWrap, effortWrap);
       return line;
+    }
+
+    function hasTargetOverride(targetDefaults) {
+      if (!targetDefaults) return false;
+      return ['model', 'effort', 'askModel', 'askEffort'].some(
+        (k) => targetDefaults[k] && targetDefaults[k] !== 'inherit'
+      );
     }
 
     function renderModels() {
@@ -1549,22 +1617,28 @@ const CospanBoard = (function () {
       modelSection.hidden = !available;
       if (!available) return;
       modelTitle.textContent = tr.modelsTitle;
-      const nextChev = createDisclosureEl(state.modelsExpanded, 'md');
+      const nextChev = createDisclosureEl(state.modelsExpanded, 'sm');
       modelChevron.replaceWith(nextChev);
       modelChevron = nextChev;
       modelToggle.setAttribute('aria-expanded', String(state.modelsExpanded));
       modelToggle.title = tr.modelsHint;
       modelBody.hidden = !state.modelsExpanded;
       modelNotice.textContent = state.modelsNotice || '';
+      modelNotice.dataset.tone = state.modelsNoticeTone || 'ok';
+      modelNotice.hidden = !state.modelsExpanded || !state.modelsNotice;
       if (!state.modelsExpanded) return;
 
       modelBody.textContent = '';
       if (state.modelsLoading) {
-        modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsLoading));
+        const loadingEl = el('div', 'cospan-model-hint', tr.modelsLoading);
+        loadingEl.dataset.state = 'loading';
+        modelBody.appendChild(loadingEl);
         return;
       }
       if (state.modelsError) {
-        modelBody.appendChild(el('div', 'cospan-model-hint', state.modelsError));
+        const errEl = el('div', 'cospan-model-hint', state.modelsError);
+        errEl.dataset.state = 'error';
+        modelBody.appendChild(errEl);
         return;
       }
       const discovered = (state.models && state.models.targets) || {};
@@ -1574,27 +1648,51 @@ const CospanBoard = (function () {
         const info = discovered[targetId];
         if (!info) continue;
         rendered += 1;
+        const targetDefaults = defaults[targetId] || {};
         const row = el('div', 'cospan-model-row');
+        row.dataset.configured = String(hasTargetOverride(targetDefaults));
+
         const head = el('div', 'cospan-model-head');
-        head.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
+        const anchor = el('span', 'cospan-model-anchor');
+        if (TARGET_PIXEL_SVGS[targetId]) {
+          const icon = el('span', 'cospan-model-icon');
+          icon.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
+          anchor.appendChild(icon);
+        }
+        anchor.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
+        head.appendChild(anchor);
         if (info.source) {
-          head.appendChild(el('span', 'cospan-model-source cospan-mono', info.source));
+          const sourceEl = el('span', 'cospan-model-source cospan-mono', info.source);
+          sourceEl.title = info.source;
+          head.appendChild(sourceEl);
         }
         row.appendChild(head);
+
         const models = Array.isArray(info.models) ? info.models : [];
         if (!models.length) {
-          row.appendChild(
-            el('div', 'cospan-model-hint', info.warning || info.error || tr.modelsEmpty)
+          const emptyHint = el(
+            'div',
+            'cospan-model-hint is-inline',
+            info.warning || info.error || tr.modelsEmpty
           );
+          emptyHint.dataset.state = info.error ? 'error' : 'empty';
+          row.appendChild(emptyHint);
           modelBody.appendChild(row);
           continue;
         }
-        const targetDefaults = defaults[targetId] || {};
-        row.appendChild(buildModelLine(tr, targetId, 'send', models, targetDefaults));
-        row.appendChild(buildModelLine(tr, targetId, 'ask', models, targetDefaults));
+        const lines = el('div', 'cospan-model-lines');
+        lines.append(
+          buildModelLine(tr, targetId, 'send', models, targetDefaults),
+          buildModelLine(tr, targetId, 'ask', models, targetDefaults)
+        );
+        row.appendChild(lines);
         modelBody.appendChild(row);
       }
-      if (!rendered) modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsEmpty));
+      if (!rendered) {
+        const emptyEl = el('div', 'cospan-model-hint', tr.modelsEmpty);
+        emptyEl.dataset.state = 'empty';
+        modelBody.appendChild(emptyEl);
+      }
     }
 
     function renderHeaderAndCaps() {
