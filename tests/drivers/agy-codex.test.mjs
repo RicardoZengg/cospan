@@ -16,18 +16,13 @@ test('agy model resolution: gemini-3.8-flash-medium default, mappings, and overr
     resolveAgyModel({ kind: 'send', model: 'gemini-3.8-flash', config: emptyCfg }),
     'gemini-3.8-flash-medium'
   );
-  assert.equal(
-    resolveAgyModel({ kind: 'send', model: 'flash', effort: 'low', config: emptyCfg }),
-    'gemini-3.8-flash-low'
-  );
+  // flash/argon retired upstream: no longer aliased, passed through verbatim
+  assert.equal(resolveAgyModel({ kind: 'send', model: 'flash', config: emptyCfg }), 'flash');
   assert.equal(
     resolveAgyModel({ kind: 'send', model: 'carbon', config: emptyCfg }),
     'gemini-4-carbon-medium'
   );
-  assert.equal(
-    resolveAgyModel({ kind: 'send', model: 'argon', effort: 'low', config: emptyCfg }),
-    'gemini-4-argon-low'
-  );
+  assert.equal(resolveAgyModel({ kind: 'send', model: 'argon', config: emptyCfg }), 'argon');
   assert.equal(
     resolveAgyModel({ kind: 'send', model: 'hydrogen', config: BUILTIN_CONFIG }),
     'gemini-4-hydrogen-medium'
