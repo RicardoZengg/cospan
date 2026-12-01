@@ -1817,6 +1817,8 @@ const CospanBoard = (function () {
         return { idx, level: efforts[idx] };
       };
 
+      let pendingInheritPick = false;
+
       chip.addEventListener('click', () => {
         pendingModelFocus = { kind: 'effort-chip', key: effortKey };
         if (currentEffort !== 'inherit') {
@@ -1843,8 +1845,23 @@ const CospanBoard = (function () {
       });
 
       slider.addEventListener('change', () => {
+        pendingInheritPick = false;
         const { level } = readSliderLevel();
         if (level === effectiveEffort) return;
+        pendingModelFocus = { kind: 'effort-slider', key: effortKey };
+        void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
+      });
+
+      // A native range fires nothing when the value does not move, so an inherit slider parked at 0
+      // would swallow the click that picks the first level.
+      slider.addEventListener('pointerdown', () => {
+        pendingInheritPick = slider.dataset.inherit === 'true';
+      });
+      slider.addEventListener('pointerup', () => {
+        if (!pendingInheritPick) return;
+        pendingInheritPick = false;
+        if (slider.dataset.inherit !== 'true') return;
+        const { level } = readSliderLevel();
         pendingModelFocus = { kind: 'effort-slider', key: effortKey };
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
       });
