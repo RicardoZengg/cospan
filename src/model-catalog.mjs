@@ -330,19 +330,59 @@ function probeClaudeModels(deps, readFile) {
   return { source: fromSettings.length ? 'claude settings' : 'claude aliases', models };
 }
 
+// agy lists every variant it can run; when the probe cannot reach the service keep the
+// families cospan already aliases so the picker still offers something usable.
+function builtinAgyModels() {
+  const models = [];
+  for (const id of new Set(Object.values(BUILTIN_CONFIG.mappings?.agy || {}))) {
+    const family = String(id).replace(EFFORT_SUFFIX_RE, '$1');
+    models.push({ id: family, label: family, efforts: effortsForTarget('agy', family) });
+  }
+  return models;
+}
+
+// Codex has no model listing command: it runs whatever `model` in config.toml names, and
+// keeps the official catalog cache only while no custom catalog is configured.
+function readCodexConfiguredModel(codexHome, readFile) {
+  try {
+    const toml = readFile(path.join(codexHome, 'config.toml'));
+    const match = /^\s*model\s*=\s*"([^"]+)"/mu.exec(toml);
+    return match ? match[1].trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function builtinCodexModels() {
+  const models = [];
+  for (const id of new Set(Object.values(BUILTIN_CONFIG.mappings?.codex || {}))) {
+    if (!id) continue;
+    models.push({ id, label: id, efforts: [...CODEX_EFFORTS] });
+  }
+  return models;
+}
+
 function probeTarget(target, deps) {
   const { home, resolveBinary, run, readFile } = deps;
   const binary = resolveBinary(target);
   if (target === 'agy') {
-    if (!binary) return { source: 'missing', models: [], warning: 'agy binary not found' };
-    const res = run(binary, ['models']);
-    if (res.status !== 0) {
-      return { source: 'probe-failed', models: [], warning: 'agy models failed; using shortcuts' };
+    const fallback = builtinAgyModels();
+    if (!binary) {
+      return { source: 'agy aliases', models: fallback, warning: 'agy binary not found' };
     }
-    return { source: 'agy models', models: parseAgyModels(res.stdout) };
+    const res = run(binary, ['models']);
+    const live = res.status === 0 ? parseAgyModels(res.stdout) : [];
+    if (!live.length) {
+      return { source: 'agy aliases', models: fallback, warning: 'agy models failed' };
+    }
+    return { source: 'agy models', models: mergeModelLists([live, fallback]) };
   }
   if (target === 'codex') {
     const codexHome = path.join(home, '.codex');
+    const configured = readCodexConfiguredModel(codexHome, readFile);
+    const current = configured
+      ? [{ id: configured, label: configured, efforts: [...CODEX_EFFORTS] }]
+      : [];
     const candidates = [
       resolveCodexCatalogFile(codexHome, readFile),
       path.join(codexHome, 'models_cache.json'),
@@ -350,14 +390,19 @@ function probeTarget(target, deps) {
     for (const file of candidates) {
       try {
         const models = parseCodexModelsCache(readFile(file));
-        if (models.length) return { source: file, models };
+        if (!models.length) continue;
+        return { source: file, models: mergeModelLists([models, current]) };
       } catch {}
     }
-    return {
-      source: 'missing',
-      models: [],
-      warning: 'no codex model catalog found; using shortcuts',
-    };
+    const builtin = builtinCodexModels();
+    if (builtin.length) {
+      return {
+        source: 'codex aliases',
+        models: mergeModelLists([current, builtin]),
+        warning: 'no codex model catalog found',
+      };
+    }
+    return { source: 'missing', models: current, warning: 'no codex model catalog found' };
   }
   if (target === 'dsh') return probeDshModels(deps, readFile);
   if (target === 'claude') return probeClaudeModels(deps, readFile);

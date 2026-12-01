@@ -272,8 +272,50 @@ test('discoverTargetModels degrades to a warning instead of throwing', () => {
         },
       },
     });
-    assert.deepEqual(result.models, []);
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('gemini-4-neon'));
     assert.match(result.warning, /agy models failed/u);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels reads the codex catalog plus the configured model', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-codex-'));
+  try {
+    const codexHome = path.join(home, '.codex');
+    fs.mkdirSync(codexHome, { recursive: true });
+    fs.writeFileSync(
+      path.join(codexHome, 'config.toml'),
+      'model = "group/only-in-config"\n\n[model_providers.custom]\nname = "magpie"\n'
+    );
+    fs.writeFileSync(
+      path.join(codexHome, 'models_cache.json'),
+      JSON.stringify({ models: [{ slug: 'group/gpt-6.2-sol', display_name: 'GPT 6.2 Sol' }] })
+    );
+    const result = discoverTargetModels('codex', {
+      cachePath: path.join(home, 'models-cache.json'),
+      deps: { home },
+    });
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('group/gpt-6.2-sol'));
+    assert.ok(ids.includes('group/only-in-config'));
+    assert.ok(result.source.endsWith('models_cache.json'));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels keeps builtin codex ids when no catalog exists', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-codex-none-'));
+  try {
+    const result = discoverTargetModels('codex', {
+      cachePath: path.join(home, 'models-cache.json'),
+      deps: { home, resolveBinary: () => null },
+    });
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('gpt-6.2-sol'));
+    assert.match(result.warning, /no codex model catalog/u);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
