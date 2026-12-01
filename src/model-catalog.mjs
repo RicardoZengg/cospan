@@ -291,6 +291,45 @@ function resolveCodexCatalogFile(codexHome, readFile) {
   }
 }
 
+function claudeManagedSettingsPath(platform = process.platform) {
+  if (platform === 'win32') {
+    const base = process.env.ProgramData || 'C:\\ProgramData';
+    return path.join(base, 'ClaudeCode', 'managed-settings.json');
+  }
+  if (platform === 'darwin') return '/Library/Application Support/ClaudeCode/managed-settings.json';
+  return '/etc/claude-code/managed-settings.json';
+}
+
+function builtinClaudeModels() {
+  const models = [];
+  for (const id of new Set(Object.values(BUILTIN_CONFIG.mappings?.claude || {}))) {
+    if (!id) continue;
+    models.push({ id, label: id, efforts: [...CLAUDE_EFFORTS] });
+  }
+  return models;
+}
+
+// Claude Code ships no model listing command: it takes aliases plus whatever
+// `availableModels` permits in settings, so read those and keep the known aliases.
+function probeClaudeModels(deps, readFile) {
+  const files = [claudeManagedSettingsPath(), path.join(deps.home, '.claude', 'settings.json')];
+  const declared = [];
+  let current = null;
+  for (const file of files) {
+    try {
+      const settings = JSON.parse(readFile(file));
+      if (Array.isArray(settings.availableModels)) declared.push(...settings.availableModels);
+      if (!current && typeof settings.model === 'string') current = settings.model;
+    } catch {}
+  }
+  const fromSettings = declared
+    .filter((id) => typeof id === 'string' && id.trim())
+    .map((id) => ({ id: id.trim(), label: id.trim(), efforts: [...CLAUDE_EFFORTS] }));
+  if (current) fromSettings.push({ id: current, label: current, efforts: [...CLAUDE_EFFORTS] });
+  const models = mergeModelLists([fromSettings, builtinClaudeModels()]);
+  return { source: fromSettings.length ? 'claude settings' : 'claude aliases', models };
+}
+
 function probeTarget(target, deps) {
   const { home, resolveBinary, run, readFile } = deps;
   const binary = resolveBinary(target);
@@ -321,13 +360,7 @@ function probeTarget(target, deps) {
     };
   }
   if (target === 'dsh') return probeDshModels(deps, readFile);
-  if (target === 'claude') {
-    return {
-      source: binary ? 'claude (no model list)' : 'missing',
-      models: [],
-      warning: 'claude exposes no model list; pass --model explicitly',
-    };
-  }
+  if (target === 'claude') return probeClaudeModels(deps, readFile);
   return { source: 'unknown', models: [], warning: `unknown target "${target}"` };
 }
 

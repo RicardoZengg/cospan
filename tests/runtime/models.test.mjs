@@ -198,6 +198,37 @@ test('discoverTargetModels falls back to builtin dsh providers', () => {
   }
 });
 
+test('discoverTargetModels reads claude settings and keeps the aliases', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-claude-'));
+  try {
+    const result = discoverTargetModels('claude', {
+      cachePath: path.join(home, 'models-cache.json'),
+      deps: {
+        home,
+        resolveBinary: () => null,
+        run: () => ({ status: 0, stdout: '' }),
+        readFile: (file) => {
+          if (file.includes('.claude') && file.endsWith('settings.json')) {
+            return JSON.stringify({
+              model: 'claude-sonnet-5-5',
+              availableModels: ['opus', 'haiku'],
+            });
+          }
+          throw new Error(`missing ${file}`);
+        },
+      },
+    });
+    const ids = result.models.map((model) => model.id);
+    assert.ok(ids.includes('opus'), ids.join(','));
+    assert.ok(ids.includes('haiku'), ids.join(','));
+    assert.ok(ids.includes('claude-sonnet-5-5'), ids.join(','));
+    assert.ok(ids.includes('fable'), ids.join(','));
+    assert.equal(result.source, 'claude settings');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('discoverTargetModels caches and honours refresh', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-cache-'));
   try {
@@ -258,7 +289,7 @@ test('discoverAllModels returns an envelope with every requested target', () => 
     });
     assert.equal(result.ok, true);
     assert.ok(result.targets.claude);
-    assert.match(result.targets.claude.warning, /no model list/u);
+    assert.ok(result.targets.claude.models.some((model) => model.id === 'sonnet'));
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
