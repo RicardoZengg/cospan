@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  MODELS_CACHE_VERSION,
   discoverAllModels,
   discoverTargetModels,
   effortsForTarget,
@@ -294,6 +295,69 @@ test('discoverTargetModels caches and honours refresh', () => {
     const refreshed = discoverTargetModels('agy', { cachePath, deps, now: 3000, refresh: true });
     assert.equal(refreshed.cached, false);
     assert.equal(calls, 2);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels treats the agy probe as authoritative over aliases', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-agy-live-'));
+  try {
+    const result = discoverTargetModels('agy', {
+      cachePath: path.join(home, 'models-cache.json'),
+      deps: {
+        home,
+        resolveBinary: () => '/fake/agy',
+        run: () => ({ status: 0, stdout: 'gemini-4-carbon-high\tGemini 4 Carbon (High)\n' }),
+        readFile: () => {
+          throw new Error('missing');
+        },
+      },
+    });
+    // agy no longer offers the families cospan still aliases; the picker must not show them.
+    assert.deepEqual(
+      result.models.map((model) => model.id),
+      ['gemini-4-carbon']
+    );
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels ignores a cache written by an older cospan', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-cache-version-'));
+  try {
+    const cachePath = path.join(home, 'models-cache.json');
+    fs.writeFileSync(
+      cachePath,
+      JSON.stringify({
+        targets: {
+          agy: {
+            source: 'agy models',
+            fetched_at: 5000,
+            models: [{ id: 'gemini-3.8-flash', label: 'gemini-3.8-flash', efforts: [] }],
+          },
+        },
+      })
+    );
+    let calls = 0;
+    const result = discoverTargetModels('agy', {
+      cachePath,
+      now: 6000,
+      deps: {
+        home,
+        resolveBinary: () => '/fake/agy',
+        run: () => {
+          calls += 1;
+          return { status: 0, stdout: AGY_OUTPUT };
+        },
+        readFile: (p) => fs.readFileSync(p, 'utf8'),
+      },
+    });
+    assert.equal(result.cached, false);
+    assert.equal(calls, 1);
+    assert.ok(!result.models.some((model) => model.id === 'gemini-3.8-flash'));
+    assert.equal(JSON.parse(fs.readFileSync(cachePath, 'utf8')).version, MODELS_CACHE_VERSION);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

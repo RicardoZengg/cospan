@@ -8,6 +8,7 @@ import { resolveTargetBinary } from './targets.mjs';
 export const MODEL_TARGETS = ['agy', 'codex', 'dsh', 'claude'];
 export const MODELS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const MODELS_PROBE_TIMEOUT_MS = 20 * 1000;
+export const MODELS_CACHE_VERSION = 2;
 
 const EFFORT_SUFFIX_RE = /^(.*)-(low|medium|high|xhigh)$/i;
 const EFFORT_ORDER = ['off', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -380,7 +381,10 @@ function probeTarget(target, deps) {
     if (!live.length) {
       return { source: 'agy aliases', models: fallback, warning: 'agy models failed' };
     }
-    return { source: 'agy models', models: mergeModelLists([live, fallback]) };
+    // The probe is authoritative: merging cospan's alias families back in keeps
+    // advertising families agy has already retired, which is exactly the drift the
+    // picker must not show. The alias list is only a fallback for an unreachable probe.
+    return { source: 'agy models', models: live };
   }
   if (target === 'codex') {
     const codexHome = path.join(home, '.codex');
@@ -416,7 +420,9 @@ function probeTarget(target, deps) {
 
 function readCacheFile(cachePath, readFile) {
   try {
-    return JSON.parse(readFile(cachePath));
+    const parsed = JSON.parse(readFile(cachePath));
+    // A cache written by an older cospan can hold families the probe has since dropped.
+    return parsed?.version === MODELS_CACHE_VERSION ? parsed : null;
   } catch {
     return null;
   }
@@ -454,7 +460,11 @@ export function discoverTargetModels(target, options = {}) {
     const kept = Object.fromEntries(
       Object.entries(cached?.targets || {}).filter(([id]) => MODEL_SOURCES[id] === 'probe')
     );
-    const next = { updated_at: new Date(now).toISOString(), targets: { ...kept } };
+    const next = {
+      version: MODELS_CACHE_VERSION,
+      updated_at: new Date(now).toISOString(),
+      targets: { ...kept },
+    };
     next.targets[target] = result;
     try {
       fs.mkdirSync(path.dirname(cachePath), { recursive: true });
