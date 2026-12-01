@@ -1285,7 +1285,14 @@ body[data-ds-dark-theme] .cospan-board,
   .cospan-pixel-hourglass,
   .cospan-refresh-glyph,
   .cospan-disclosure,
-  .cospan-model-hint[data-state='loading']::before {
+  .cospan-model-hint[data-state='loading']::before,
+  .cospan-select-chevron,
+  .cospan-model-select,
+  .cospan-model-option,
+  .cospan-effort-chip,
+  .cospan-effort-btn,
+  .cospan-model-saved-badge,
+  .cospan-model-notice {
     animation: none !important;
     transition: none !important;
   }
@@ -1298,6 +1305,23 @@ body[data-ds-dark-theme] .cospan-board,
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes cospan-saved-pulse {
+  0% {
+    opacity: 0;
+    transform: translateY(1px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.72;
   }
 }
 
@@ -1372,7 +1396,7 @@ body[data-ds-dark-theme] .cospan-board,
 .cospan-model-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding: 8px;
   border-radius: 8px;
   border: 1px solid var(--cospan-border);
@@ -1386,9 +1410,23 @@ body[data-ds-dark-theme] .cospan-board,
 
 .cospan-model-head {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cospan-model-head-top {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+
+.cospan-model-head-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -1435,24 +1473,84 @@ body[data-ds-dark-theme] .cospan-board,
   text-align: right;
 }
 
+.cospan-model-saved-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cospan-green-ink);
+  animation: cospan-saved-pulse 1.8s ease-out both;
+}
+
+.cospan-model-saved-badge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cospan-green);
+}
+
+.cospan-model-effective {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 24px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--cospan-blue-ink);
+  min-width: 0;
+}
+
+.cospan-model-effective-item {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cospan-model-effective-prefix {
+  flex: none;
+  font-family: inherit;
+  font-size: 10px;
+  color: var(--cospan-muted);
+}
+
+.cospan-model-effective-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .cospan-model-lines {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .cospan-model-line {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 82px;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  column-gap: 6px;
+  row-gap: 4px;
+}
+
+.cospan-model-line[data-effort-expanded='true'] .cospan-select-wrap {
+  grid-column: 2 / -1;
+}
+
+.cospan-model-line[data-has-efforts='false'] .cospan-select-wrap {
+  grid-column: 2 / -1;
 }
 
 .cospan-model-kind {
   font-size: 11px;
   font-weight: 500;
   line-height: 1;
-  color: var(--cospan-secondary);
+  color: var(--cospan-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1467,97 +1565,256 @@ body[data-ds-dark-theme] .cospan-board,
 }
 
 .cospan-model-select {
-  appearance: none;
-  -webkit-appearance: none;
   width: 100%;
   min-width: 0;
-  max-width: 100%;
-  height: 28px;
-  margin: 0;
-  padding: 0 24px 0 8px;
+  min-height: 26px;
+  padding: 3px 6px;
   border-radius: 6px;
-  border: 1px solid var(--cospan-border);
-  background: var(--cospan-surface-elevated);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--cospan-secondary);
-  color-scheme: inherit;
-  font-family: inherit;
   font-size: 11.5px;
   font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 26px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   cursor: pointer;
   transition:
-    border-color 0.12s ease,
     background 0.12s ease,
+    border-color 0.12s ease,
     color 0.12s ease,
     box-shadow 0.12s ease;
 }
 
-.cospan-effort-select {
-  padding: 0 22px 0 7px;
-  font-size: 11px;
+.cospan-model-select-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cospan-model-select:hover:not(:disabled) {
+.cospan-model-select:hover {
+  background: var(--cospan-surface-hover);
+  color: var(--cospan-ink);
+}
+
+.cospan-model-select:active,
+.cospan-model-select[aria-expanded='true'] {
+  background: var(--cospan-surface-elevated);
   border-color: var(--cospan-border-strong);
   color: var(--cospan-ink);
 }
 
 .cospan-model-select[data-selected='true'] {
-  border-color: var(--cospan-blue);
-  background: var(--cospan-blue-tint);
   color: var(--cospan-ink);
   font-weight: 500;
 }
 
-.cospan-model-select[data-selected='true']:hover:not(:disabled) {
-  border-color: var(--cospan-blue-ink);
-}
-
 .cospan-model-select:focus-visible {
   outline: none;
-  border-color: var(--cospan-orange);
   box-shadow: 0 0 0 2px var(--cospan-orange-ring);
 }
 
-.cospan-model-select:disabled {
-  border-style: dashed;
-  border-color: var(--cospan-border);
-  background: transparent;
-  color: var(--cospan-muted);
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
 .cospan-select-chevron {
-  position: absolute;
-  right: 7px;
-  top: 50%;
-  transform: translateY(-50%);
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--cospan-muted);
-  pointer-events: none;
   transition:
-    color 0.12s ease,
-    opacity 0.12s ease;
+    transform 0.14s ease,
+    color 0.12s ease;
 }
 
-.cospan-select-wrap:hover .cospan-select-chevron {
+.cospan-model-select:hover .cospan-select-chevron,
+.cospan-model-select[aria-expanded='true'] .cospan-select-chevron {
   color: var(--cospan-ink);
 }
 
-.cospan-select-wrap[data-selected='true'] .cospan-select-chevron {
+.cospan-model-select[data-selected='true'] .cospan-select-chevron {
   color: var(--cospan-blue-ink);
 }
 
-.cospan-select-wrap[data-disabled='true'] .cospan-select-chevron {
+.cospan-model-select[aria-expanded='true'] .cospan-select-chevron {
+  transform: rotate(180deg);
+}
+
+.cospan-model-listbox {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--cospan-border-strong);
+  background: var(--cospan-surface-elevated);
+  box-shadow: var(--cospan-qa-sheet-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cospan-model-option {
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cospan-ink);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+
+.cospan-model-option:hover {
+  background: var(--cospan-surface-hover);
+}
+
+.cospan-model-option[aria-selected='true'] {
+  background: var(--cospan-blue-tint);
+  color: var(--cospan-blue-ink);
+}
+
+.cospan-model-option:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cospan-orange-ring);
+}
+
+.cospan-model-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cospan-model-option-main {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.cospan-model-option-id {
+  font-size: 10px;
+  line-height: 1.25;
   color: var(--cospan-muted);
-  opacity: 0.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.cospan-model-option[aria-selected='true'] .cospan-model-option-id {
+  color: var(--cospan-blue-ink);
+}
+
+.cospan-model-option-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cospan-blue-ink);
+}
+
+/* Effort compact chip & segmented control */
+.cospan-effort-select {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cospan-effort-select[data-expanded='true'] {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--cospan-border);
+  background: var(--cospan-qa-well);
+}
+
+.cospan-effort-chip {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--cospan-border);
+  background: transparent;
+  color: var(--cospan-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.cospan-effort-chip:hover {
+  background: var(--cospan-surface-hover);
+  border-color: var(--cospan-border-strong);
+  color: var(--cospan-ink);
+}
+
+.cospan-effort-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
+}
+
+.cospan-effort-btn {
+  flex: 1 0 auto;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--cospan-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.cospan-effort-btn:hover {
+  color: var(--cospan-ink);
+  background: var(--cospan-surface-hover);
+}
+
+.cospan-effort-btn[aria-pressed='true'] {
+  background: var(--cospan-surface-elevated);
+  color: var(--cospan-ink);
+  box-shadow: var(--cospan-qa-sheet-shadow);
+}
+
+.cospan-effort-btn[data-kind='level'][aria-pressed='true'] {
+  background: var(--cospan-blue-tint);
+  color: var(--cospan-blue-ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--cospan-blue);
+}
+
+.cospan-effort-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
 }
 
 .cospan-model-hint {
@@ -1611,11 +1868,11 @@ body[data-ds-dark-theme] .cospan-board,
 }
 
 .cospan-model-notice {
-  margin-top: 8px;
-  padding: 6px 10px;
+  margin-top: 6px;
+  padding: 4px 8px;
   border-radius: 6px;
-  border: 1px solid var(--cospan-border);
-  background: var(--cospan-surface-subtle);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--cospan-secondary);
   font-size: 11px;
   line-height: 1.4;
@@ -1634,9 +1891,9 @@ body[data-ds-dark-theme] .cospan-board,
 }
 
 .cospan-model-notice[data-tone='ok'] {
-  border-color: var(--cospan-green);
   background: var(--cospan-green-tint);
   color: var(--cospan-green-ink);
+  animation: cospan-saved-pulse 1.8s ease-out both;
 }
 
 .cospan-model-notice[data-tone='error'] {
@@ -1651,7 +1908,8 @@ body[data-ds-dark-theme] .cospan-board,
 
 .cospan-model-section[hidden],
 .cospan-model-body[hidden],
-.cospan-model-notice[hidden] {
+.cospan-model-notice[hidden],
+.cospan-effort-select[hidden] {
   display: none;
 }
 `;
@@ -1711,6 +1969,7 @@ body[data-ds-dark-theme] .cospan-board,
           sendLabel: '发送',
           askLabel: '提问',
           inheritLabel: '继承默认',
+          effortDefaultChip: '默认',
           modelSaved: '已保存',
           modelSaveFailed: '保存失败',
         },
@@ -1759,6 +2018,7 @@ body[data-ds-dark-theme] .cospan-board,
           sendLabel: 'Send',
           askLabel: 'Ask',
           inheritLabel: 'Inherit',
+          effortDefaultChip: 'Default',
           modelSaved: 'Saved',
           modelSaveFailed: 'Save failed',
         },
@@ -2201,6 +2461,48 @@ body[data-ds-dark-theme] .cospan-board,
         return compact;
       }
 
+      function focusSafe(node) {
+        if (node && typeof node.focus === 'function') node.focus();
+      }
+
+      function formatPickerModelLabel(model) {
+        const id = String((model && model.id) || '').trim();
+        const label = String((model && model.label) || '').trim();
+        if (label && label !== id) return label;
+        if (id.includes('/')) {
+          const parts = id.split('/').filter(Boolean);
+          if (parts.length > 1) return parts[parts.length - 1];
+        }
+        return id;
+      }
+
+      function buildEffectiveModelItems(tr, targetDefaults, models) {
+        if (!targetDefaults) return [];
+        const byId = new Map((Array.isArray(models) ? models : []).map((m) => [m.id, m]));
+        const fmt = (modelId, effort) => {
+          if (!effort || effort === 'inherit') return modelId;
+          const entry = byId.get(modelId);
+          if (entry && !(entry.efforts || []).includes(effort)) return modelId;
+          return `${modelId} · ${effort}`;
+        };
+        const sendModel =
+          targetDefaults.model && targetDefaults.model !== 'inherit' ? targetDefaults.model : '';
+        const askModel =
+          targetDefaults.askModel && targetDefaults.askModel !== 'inherit'
+            ? targetDefaults.askModel
+            : '';
+        const sendEff = sendModel ? fmt(sendModel, targetDefaults.effort) : '';
+        const askEff = askModel ? fmt(askModel, targetDefaults.askEffort) : '';
+        if (!sendEff && !askEff) return [];
+        if (sendEff && !askEff) return [{ prefix: '', value: sendEff }];
+        if (!sendEff && askEff) return [{ prefix: tr.askLabel, value: askEff }];
+        if (sendEff === askEff) return [{ prefix: '', value: sendEff }];
+        return [
+          { prefix: tr.sendLabel, value: sendEff },
+          { prefix: tr.askLabel, value: askEff },
+        ];
+      }
+
       function formatWorkspaceLabel(raw) {
         const s = String(raw || '').trim();
         if (!s) return 'Active workspace';
@@ -2394,6 +2696,11 @@ body[data-ds-dark-theme] .cospan-board,
           modelsExpanded: false,
           modelsNotice: '',
           modelsNoticeTone: '',
+          openModelMenu: null,
+          expandedEfforts: new Set(),
+          modelsRenderRev: 0,
+          lastSavedTarget: '',
+          lastSavedSeq: 0,
           pollTimer: null,
           tickTimer: null,
         };
@@ -3091,6 +3398,84 @@ body[data-ds-dark-theme] .cospan-board,
         let modelTitle = null;
         let modelBody = null;
         let modelNotice = null;
+        let lastModelsSig = '';
+        let pendingModelFocus = null;
+        let openModelLineEl = null;
+        let menuListenersAttached = false;
+        const confirmedModelDefaults = new Map();
+        const modelSaveSeq = new Map();
+
+        function bumpModelsRev() {
+          state.modelsRenderRev += 1;
+        }
+
+        function closeModelMenu(restoreFocus) {
+          const prevKey = state.openModelMenu;
+          if (!prevKey) {
+            syncModelMenuListeners();
+            return;
+          }
+          state.openModelMenu = null;
+          openModelLineEl = null;
+          syncModelMenuListeners();
+          if (restoreFocus) pendingModelFocus = { kind: 'trigger', key: prevKey };
+          bumpModelsRev();
+          renderModels();
+        }
+
+        function onModelMenuKeyDown(ev) {
+          if (state.destroyed || !state.openModelMenu) return;
+          if (ev && ev.key === 'Escape') {
+            if (typeof ev.preventDefault === 'function') ev.preventDefault();
+            closeModelMenu(true);
+          }
+        }
+
+        function onModelMenuPointerDown(ev) {
+          if (state.destroyed || !state.openModelMenu) return;
+          const target = ev && ev.target;
+          if (
+            openModelLineEl &&
+            target &&
+            typeof openModelLineEl.contains === 'function' &&
+            openModelLineEl.contains(target)
+          ) {
+            return;
+          }
+          closeModelMenu(false);
+        }
+
+        function syncModelMenuListeners() {
+          if (typeof document === 'undefined') return;
+          const shouldAttach = Boolean(state.openModelMenu && !state.destroyed);
+          if (shouldAttach && !menuListenersAttached) {
+            if (typeof document.addEventListener === 'function') {
+              document.addEventListener('keydown', onModelMenuKeyDown);
+              document.addEventListener('pointerdown', onModelMenuPointerDown);
+              menuListenersAttached = true;
+            }
+          } else if (!shouldAttach && menuListenersAttached) {
+            if (typeof document.removeEventListener === 'function') {
+              document.removeEventListener('keydown', onModelMenuKeyDown);
+              document.removeEventListener('pointerdown', onModelMenuPointerDown);
+            }
+            menuListenersAttached = false;
+          }
+        }
+
+        function seedConfirmedDefaults(defaults) {
+          confirmedModelDefaults.clear();
+          const map = defaults || {};
+          for (const targetId of Object.keys(map)) {
+            const entry = map[targetId];
+            if (!entry || typeof entry !== 'object') continue;
+            for (const key of ['model', 'effort', 'askModel', 'askEffort']) {
+              if (Object.prototype.hasOwnProperty.call(entry, key)) {
+                confirmedModelDefaults.set(`${targetId}:${key}`, { has: true, value: entry[key] });
+              }
+            }
+          }
+        }
 
         function ensureModelSection() {
           if (modelSection) return;
@@ -3110,9 +3495,15 @@ body[data-ds-dark-theme] .cospan-board,
           capBody.appendChild(modelSection);
           modelToggle.addEventListener('click', () => {
             state.modelsExpanded = !state.modelsExpanded;
+            if (!state.modelsExpanded && state.openModelMenu) {
+              state.openModelMenu = null;
+              openModelLineEl = null;
+              syncModelMenuListeners();
+            }
             if (state.modelsExpanded && !state.models && !state.modelsLoading) {
               void loadModels(false);
             }
+            bumpModelsRev();
             renderModels();
           });
         }
@@ -3121,143 +3512,408 @@ body[data-ds-dark-theme] .cospan-board,
           if (!adapter || typeof adapter.listModels !== 'function') return;
           state.modelsLoading = true;
           state.modelsError = '';
+          bumpModelsRev();
           renderModels();
           try {
             const res = await adapter.listModels({ refresh });
             if (!res || res.ok === false) {
               throw new Error((res && (res.error || res.message)) || 'request failed');
             }
-            state.models = { targets: res.targets || {}, defaults: res.defaults || {} };
+            const defaults = res.defaults || {};
+            state.models = { targets: res.targets || {}, defaults };
+            seedConfirmedDefaults(defaults);
           } catch (err) {
             state.modelsError = `${t().modelsError}: ${err.message}`;
           } finally {
             state.modelsLoading = false;
+            bumpModelsRev();
             renderModels();
           }
         }
 
         async function saveModelDefault(targetId, key, value) {
           if (!adapter || typeof adapter.saveConfig !== 'function') return;
+          const fieldKey = `${targetId}:${key}`;
+          const seq = (modelSaveSeq.get(fieldKey) || 0) + 1;
+          modelSaveSeq.set(fieldKey, seq);
+
+          if (!confirmedModelDefaults.has(fieldKey)) {
+            const existing =
+              (state.models && state.models.defaults && state.models.defaults[targetId]) || {};
+            const hasExisting = Object.prototype.hasOwnProperty.call(existing, key);
+            confirmedModelDefaults.set(fieldKey, {
+              has: hasExisting,
+              value: hasExisting ? existing[key] : undefined,
+            });
+          }
+          const fallback = confirmedModelDefaults.get(fieldKey);
+
+          // Optimistic update before persisting
+          if (state.models) {
+            const defaults = state.models.defaults || {};
+            defaults[targetId] = { ...(defaults[targetId] || {}), [key]: value };
+            state.models.defaults = defaults;
+          }
+          if (state.modelsNoticeTone === 'error') {
+            state.modelsNotice = '';
+            state.modelsNoticeTone = '';
+          }
+          bumpModelsRev();
+          renderModels();
+
           try {
             const res = await adapter.saveConfig({ target: targetId, key, value });
+            if (state.destroyed || modelSaveSeq.get(fieldKey) !== seq) return;
             if (!res || res.ok === false) {
               throw new Error((res && (res.error || res.message)) || 'request failed');
             }
-            if (state.models) {
-              const defaults = state.models.defaults || {};
-              defaults[targetId] = { ...(defaults[targetId] || {}), [key]: value };
-              state.models.defaults = defaults;
-            }
+            confirmedModelDefaults.set(fieldKey, { has: true, value });
             state.modelsNotice = t().modelSaved;
             state.modelsNoticeTone = 'ok';
+            state.lastSavedTarget = targetId;
+            state.lastSavedSeq += 1;
           } catch (err) {
+            if (state.destroyed || modelSaveSeq.get(fieldKey) !== seq) return;
+            if (state.models && state.models.defaults) {
+              const rolled = { ...(state.models.defaults[targetId] || {}) };
+              if (fallback && fallback.has) rolled[key] = fallback.value;
+              else delete rolled[key];
+              state.models.defaults = { ...state.models.defaults, [targetId]: rolled };
+            }
             state.modelsNotice = `${t().modelSaveFailed}: ${err.message}`;
             state.modelsNoticeTone = 'error';
+            state.lastSavedTarget = '';
           }
+          bumpModelsRev();
           renderModels();
         }
 
-        function createSelectField(selectEl, extraWrapClass) {
-          const wrap = el(
-            'div',
-            extraWrapClass ? `cospan-select-wrap ${extraWrapClass}` : 'cospan-select-wrap'
-          );
-          const chevron = el('span', 'cospan-select-chevron');
-          chevron.setAttribute('aria-hidden', 'true');
-          chevron.appendChild(svgNode(SELECT_CHEVRON_SVG));
-          wrap.append(selectEl, chevron);
-          return wrap;
+        function buildModelListbox(choices, effectiveModel, menuKey, listboxId, ariaLabel, onSelect) {
+          const listbox = el('div', 'cospan-model-listbox');
+          listbox.id = listboxId;
+          listbox.setAttribute('role', 'listbox');
+          listbox.setAttribute('aria-label', ariaLabel);
+
+          const optionEls = [];
+          choices.forEach((choice, idx) => {
+            const isSelected = choice.value === effectiveModel;
+            const opt = el('button', 'cospan-model-option');
+            opt.type = 'button';
+            opt.setAttribute('role', 'option');
+            opt.setAttribute('aria-selected', String(isSelected));
+            opt.dataset.value = choice.value;
+            opt.title = choice.fullTitle;
+
+            const textWrap = el('span', 'cospan-model-option-text');
+            textWrap.appendChild(el('span', 'cospan-model-option-main', choice.shortLabel));
+            if (choice.value !== 'inherit' && choice.value !== choice.shortLabel) {
+              textWrap.appendChild(el('span', 'cospan-model-option-id cospan-mono', choice.value));
+            }
+            opt.appendChild(textWrap);
+
+            if (isSelected) {
+              const check = el('span', 'cospan-model-option-check');
+              check.setAttribute('aria-hidden', 'true');
+              check.appendChild(svgNode(CHECK_INLINE_SVG));
+              opt.appendChild(check);
+            }
+
+            opt.addEventListener('click', () => {
+              onSelect(choice.value);
+            });
+            opt.addEventListener('keydown', (ev) => {
+              if (!ev) return;
+              const move = (nextIdx) => {
+                if (typeof ev.preventDefault === 'function') ev.preventDefault();
+                focusSafe(optionEls[nextIdx]);
+              };
+              if (ev.key === 'ArrowDown') move((idx + 1) % optionEls.length);
+              else if (ev.key === 'ArrowUp') move((idx - 1 + optionEls.length) % optionEls.length);
+              else if (ev.key === 'Home') move(0);
+              else if (ev.key === 'End') move(optionEls.length - 1);
+              else if (ev.key === 'Escape') {
+                if (typeof ev.preventDefault === 'function') ev.preventDefault();
+                if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+                closeModelMenu(true);
+              } else if (ev.key === 'Tab') {
+                closeModelMenu(false);
+              }
+            });
+
+            optionEls.push(opt);
+            listbox.appendChild(opt);
+          });
+
+          if (
+            pendingModelFocus &&
+            pendingModelFocus.kind === 'option' &&
+            pendingModelFocus.key === menuKey
+          ) {
+            const targetIdx =
+              pendingModelFocus.index >= 0 && pendingModelFocus.index < optionEls.length
+                ? pendingModelFocus.index
+                : Math.max(
+                    0,
+                    choices.findIndex((c) => c.value === effectiveModel)
+                  );
+            focusSafe(optionEls[targetIdx]);
+          }
+
+          return listbox;
+        }
+
+        function buildEffortControl(tr, targetId, kind, kindLabel, efforts, currentEffort) {
+          const isAsk = kind === 'ask';
+          const effortKey = `${targetId}:${kind}`;
+          const effectiveEffort =
+            currentEffort !== 'inherit' && efforts.includes(currentEffort) ? currentEffort : 'inherit';
+          const hasEfforts = efforts.length > 0;
+          const isExpanded =
+            hasEfforts && (effectiveEffort !== 'inherit' || state.expandedEfforts.has(effortKey));
+
+          const effortBox = el('div', 'cospan-effort-select');
+          effortBox.setAttribute('role', 'group');
+          effortBox.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
+          effortBox.dataset.expanded = String(isExpanded);
+          effortBox.dataset.selected = String(hasEfforts && effectiveEffort !== 'inherit');
+          effortBox.hidden = !hasEfforts;
+
+          if (!hasEfforts) {
+            state.expandedEfforts.delete(effortKey);
+            return { effortBox, isExpanded: false };
+          }
+
+          if (!isExpanded) {
+            const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
+            chip.type = 'button';
+            chip.title = tr.inheritLabel;
+            chip.setAttribute('aria-expanded', 'false');
+            chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
+            chip.addEventListener('click', () => {
+              state.expandedEfforts.add(effortKey);
+              pendingModelFocus = { kind: 'effort-btn', key: effortKey, index: 1 };
+              bumpModelsRev();
+              renderModels();
+            });
+            effortBox.appendChild(chip);
+            if (
+              pendingModelFocus &&
+              pendingModelFocus.kind === 'effort-chip' &&
+              pendingModelFocus.key === effortKey
+            ) {
+              focusSafe(chip);
+            }
+            return { effortBox, isExpanded: false };
+          }
+
+          const items = [
+            { value: 'inherit', label: tr.effortDefaultChip, title: tr.inheritLabel, isDefault: true },
+            ...efforts.map((level) => ({ value: level, label: level, title: level, isDefault: false })),
+          ];
+          const btnEls = [];
+
+          items.forEach((item, idx) => {
+            const active = item.value === effectiveEffort;
+            const btn = el('button', 'cospan-effort-btn', item.label);
+            btn.type = 'button';
+            btn.title = item.title;
+            btn.dataset.value = item.value;
+            btn.dataset.kind = item.isDefault ? 'default' : 'level';
+            btn.dataset.active = String(active);
+            btn.setAttribute('aria-pressed', String(active));
+
+            btn.addEventListener('click', () => {
+              if (item.value === 'inherit') {
+                state.expandedEfforts.delete(effortKey);
+                pendingModelFocus = { kind: 'effort-chip', key: effortKey };
+                if (currentEffort !== 'inherit') {
+                  void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', 'inherit');
+                } else {
+                  bumpModelsRev();
+                  renderModels();
+                }
+                return;
+              }
+              if (item.value === effectiveEffort) return;
+              state.expandedEfforts.delete(effortKey);
+              pendingModelFocus = { kind: 'effort-btn', key: effortKey, index: idx };
+              void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', item.value);
+            });
+
+            btn.addEventListener('keydown', (ev) => {
+              if (!ev) return;
+              const move = (nextIdx) => {
+                if (typeof ev.preventDefault === 'function') ev.preventDefault();
+                focusSafe(btnEls[nextIdx]);
+              };
+              if (ev.key === 'ArrowRight') move((idx + 1) % btnEls.length);
+              else if (ev.key === 'ArrowLeft') move((idx - 1 + btnEls.length) % btnEls.length);
+              else if (ev.key === 'Home') move(0);
+              else if (ev.key === 'End') move(btnEls.length - 1);
+              else if (ev.key === 'Escape' && effectiveEffort === 'inherit') {
+                if (typeof ev.preventDefault === 'function') ev.preventDefault();
+                state.expandedEfforts.delete(effortKey);
+                pendingModelFocus = { kind: 'effort-chip', key: effortKey };
+                bumpModelsRev();
+                renderModels();
+              }
+            });
+
+            btnEls.push(btn);
+            effortBox.appendChild(btn);
+          });
+
+          if (
+            pendingModelFocus &&
+            pendingModelFocus.kind === 'effort-btn' &&
+            pendingModelFocus.key === effortKey
+          ) {
+            const focusIdx = Math.min(Math.max(0, pendingModelFocus.index), btnEls.length - 1);
+            focusSafe(btnEls[focusIdx]);
+          }
+
+          return { effortBox, isExpanded: true };
         }
 
         function buildModelLine(tr, targetId, kind, models, targetDefaults) {
           const isAsk = kind === 'ask';
           const kindLabel = isAsk ? tr.askLabel : tr.sendLabel;
+          const menuKey = `${targetId}:${kind}`;
+          const listboxId = `cospan-model-listbox-${targetId}-${kind}`;
           const line = el('div', 'cospan-model-line');
           line.appendChild(el('span', 'cospan-model-kind', kindLabel));
 
           const choices = [
-            { value: 'inherit', label: tr.inheritLabel, efforts: [] },
-            ...models.map((model) => ({
-              value: model.id,
-              label:
-                model.label && model.label !== model.id ? `${model.id} · ${model.label}` : model.id,
-              efforts: model.efforts || [],
-            })),
+            {
+              value: 'inherit',
+              shortLabel: tr.inheritLabel,
+              fullTitle: tr.inheritLabel,
+              efforts: [],
+            },
+            ...models.map((model) => {
+              const shortLabel = formatPickerModelLabel(model);
+              const fullTitle =
+                model.label && model.label !== model.id ? `${model.id} · ${model.label}` : model.id;
+              return {
+                value: model.id,
+                shortLabel,
+                fullTitle,
+                efforts: model.efforts || [],
+              };
+            }),
           ];
+
           const currentModel = (isAsk ? targetDefaults.askModel : targetDefaults.model) || 'inherit';
           const currentEffort = (isAsk ? targetDefaults.askEffort : targetDefaults.effort) || 'inherit';
+          const chosen = choices.find((choice) => choice.value === currentModel) || choices[0];
+          const effectiveModel = chosen.value;
+          const isSelected = effectiveModel !== 'inherit';
+          const isOpen = state.openModelMenu === menuKey;
 
-          const modelSelect = el('select', 'cospan-model-select');
-          modelSelect.setAttribute('aria-label', `${targetId} ${kindLabel}`);
-          let matchedModel = false;
-          for (const choice of choices) {
-            const option = el('option', '', choice.label);
-            option.value = choice.value;
-            option.title = choice.label;
-            const isCurrent = choice.value === currentModel;
-            option.selected = isCurrent;
-            if (isCurrent) matchedModel = true;
-            modelSelect.appendChild(option);
-          }
-          modelSelect.value = matchedModel ? currentModel : 'inherit';
-          const modelWrap = createSelectField(modelSelect, 'is-model');
+          const modelWrap = el('div', 'cospan-select-wrap is-model');
+          modelWrap.dataset.selected = String(isSelected);
+          modelWrap.dataset.open = String(isOpen);
 
-          const syncModelSelect = () => {
-            const chosen = choices.find((choice) => choice.value === modelSelect.value) || choices[0];
-            const isSelected = Boolean(chosen && chosen.value !== 'inherit');
-            modelSelect.title = chosen ? chosen.label : '';
-            modelSelect.dataset.selected = String(isSelected);
-            modelWrap.dataset.selected = String(isSelected);
-          };
+          const trigger = el('button', 'cospan-model-select');
+          trigger.type = 'button';
+          trigger.dataset.value = effectiveModel;
+          trigger.dataset.selected = String(isSelected);
+          trigger.title = chosen.fullTitle;
+          trigger.setAttribute('aria-label', `${targetId} ${kindLabel}`);
+          trigger.setAttribute('aria-haspopup', 'listbox');
+          trigger.setAttribute('aria-expanded', String(isOpen));
+          trigger.setAttribute('aria-controls', listboxId);
 
-          const effortSelect = el('select', 'cospan-model-select cospan-effort-select');
-          effortSelect.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
-          const effortWrap = createSelectField(effortSelect, 'is-effort');
+          const valueLabel = el('span', 'cospan-model-select-label', chosen.shortLabel);
+          const chevron = el('span', 'cospan-select-chevron');
+          chevron.setAttribute('aria-hidden', 'true');
+          chevron.appendChild(svgNode(SELECT_CHEVRON_SVG));
+          trigger.append(valueLabel, chevron);
 
-          const syncEffortSelect = () => {
-            const isDisabled = Boolean(effortSelect.disabled);
-            const val = effortSelect.value || 'inherit';
-            const isSelected = !isDisabled && val !== 'inherit';
-            effortSelect.title = val === 'inherit' ? tr.inheritLabel : val;
-            effortSelect.dataset.selected = String(isSelected);
-            effortWrap.dataset.selected = String(isSelected);
-            effortWrap.dataset.disabled = String(isDisabled);
-          };
-
-          const fillEfforts = () => {
-            effortSelect.textContent = '';
-            const chosen = choices.find((choice) => choice.value === modelSelect.value);
-            const efforts = (chosen && chosen.efforts) || [];
-            const effortValues = ['inherit', ...efforts];
-            let matchedEffort = false;
-            for (const value of effortValues) {
-              const label = value === 'inherit' ? tr.inheritLabel : value;
-              const option = el('option', '', label);
-              option.value = value;
-              option.title = label;
-              const isCurrent = value === currentEffort;
-              option.selected = isCurrent;
-              if (isCurrent) matchedEffort = true;
-              effortSelect.appendChild(option);
+          trigger.addEventListener('click', () => {
+            if (state.openModelMenu === menuKey) {
+              closeModelMenu(true);
+            } else {
+              state.openModelMenu = menuKey;
+              syncModelMenuListeners();
+              pendingModelFocus = {
+                kind: 'option',
+                key: menuKey,
+                index: choices.findIndex((c) => c.value === effectiveModel),
+              };
+              bumpModelsRev();
+              renderModels();
             }
-            effortSelect.value = matchedEffort ? currentEffort : 'inherit';
-            effortSelect.disabled = !efforts.length;
-            syncEffortSelect();
-          };
-
-          syncModelSelect();
-          fillEfforts();
-          modelSelect.addEventListener('change', () => {
-            syncModelSelect();
-            fillEfforts();
-            void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', modelSelect.value);
-          });
-          effortSelect.addEventListener('change', () => {
-            syncEffortSelect();
-            void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', effortSelect.value);
           });
 
-          line.append(modelWrap, effortWrap);
+          trigger.addEventListener('keydown', (ev) => {
+            if (!ev) return;
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+              if (typeof ev.preventDefault === 'function') ev.preventDefault();
+              const curIdx = Math.max(
+                0,
+                choices.findIndex((c) => c.value === effectiveModel)
+              );
+              const nextIdx = ev.key === 'ArrowDown' ? curIdx : Math.max(0, choices.length - 1);
+              state.openModelMenu = menuKey;
+              syncModelMenuListeners();
+              pendingModelFocus = { kind: 'option', key: menuKey, index: nextIdx };
+              bumpModelsRev();
+              renderModels();
+            } else if (ev.key === 'Escape' && isOpen) {
+              if (typeof ev.preventDefault === 'function') ev.preventDefault();
+              closeModelMenu(true);
+            }
+          });
+
+          modelWrap.appendChild(trigger);
+          if (
+            pendingModelFocus &&
+            pendingModelFocus.kind === 'trigger' &&
+            pendingModelFocus.key === menuKey
+          ) {
+            focusSafe(trigger);
+          }
+
+          const { effortBox, isExpanded: effortExpanded } = buildEffortControl(
+            tr,
+            targetId,
+            kind,
+            kindLabel,
+            chosen.efforts || [],
+            currentEffort
+          );
+
+          line.dataset.open = String(isOpen);
+          line.dataset.hasEfforts = String((chosen.efforts || []).length > 0);
+          line.dataset.effortExpanded = String(effortExpanded);
+          line.append(modelWrap, effortBox);
+
+          if (isOpen) {
+            openModelLineEl = line;
+            const listbox = buildModelListbox(
+              choices,
+              effectiveModel,
+              menuKey,
+              listboxId,
+              `${targetId} ${kindLabel}`,
+              (nextValue) => {
+                state.openModelMenu = null;
+                openModelLineEl = null;
+                syncModelMenuListeners();
+                pendingModelFocus = { kind: 'trigger', key: menuKey };
+                if (nextValue !== effectiveModel) {
+                  state.expandedEfforts.delete(menuKey);
+                  void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', nextValue);
+                } else {
+                  bumpModelsRev();
+                  renderModels();
+                }
+              }
+            );
+            line.appendChild(listbox);
+          }
+
           return line;
         }
 
@@ -3274,6 +3930,11 @@ body[data-ds-dark-theme] .cospan-board,
           const available = Boolean(adapter && typeof adapter.listModels === 'function');
           modelSection.hidden = !available;
           if (!available) return;
+
+          const sig = `${state.lang}|${state.modelsExpanded}|${state.modelsLoading}|${state.modelsError}|${state.modelsNotice}|${state.modelsNoticeTone}|${state.openModelMenu || ''}|${state.modelsRenderRev}`;
+          if (sig === lastModelsSig) return;
+          lastModelsSig = sig;
+
           modelTitle.textContent = tr.modelsTitle;
           const nextChev = createDisclosureEl(state.modelsExpanded, 'sm');
           modelChevron.replaceWith(nextChev);
@@ -3283,20 +3944,27 @@ body[data-ds-dark-theme] .cospan-board,
           modelBody.hidden = !state.modelsExpanded;
           modelNotice.textContent = state.modelsNotice || '';
           modelNotice.dataset.tone = state.modelsNoticeTone || 'ok';
+          modelNotice.dataset.seq = String(state.lastSavedSeq);
           modelNotice.hidden = !state.modelsExpanded || !state.modelsNotice;
-          if (!state.modelsExpanded) return;
+          if (!state.modelsExpanded) {
+            pendingModelFocus = null;
+            return;
+          }
 
+          openModelLineEl = null;
           modelBody.textContent = '';
           if (state.modelsLoading) {
             const loadingEl = el('div', 'cospan-model-hint', tr.modelsLoading);
             loadingEl.dataset.state = 'loading';
             modelBody.appendChild(loadingEl);
+            pendingModelFocus = null;
             return;
           }
           if (state.modelsError) {
             const errEl = el('div', 'cospan-model-hint', state.modelsError);
             errEl.dataset.state = 'error';
             modelBody.appendChild(errEl);
+            pendingModelFocus = null;
             return;
           }
           const discovered = (state.models && state.models.targets) || {};
@@ -3311,6 +3979,7 @@ body[data-ds-dark-theme] .cospan-board,
             row.dataset.configured = String(hasTargetOverride(targetDefaults));
 
             const head = el('div', 'cospan-model-head');
+            const headTop = el('div', 'cospan-model-head-top');
             const anchor = el('span', 'cospan-model-anchor');
             if (TARGET_PIXEL_SVGS[targetId]) {
               const icon = el('span', 'cospan-model-icon');
@@ -3318,15 +3987,42 @@ body[data-ds-dark-theme] .cospan-board,
               anchor.appendChild(icon);
             }
             anchor.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
-            head.appendChild(anchor);
+            headTop.appendChild(anchor);
+
+            const headMeta = el('span', 'cospan-model-head-meta');
+            if (state.lastSavedTarget === targetId && state.modelsNoticeTone === 'ok') {
+              const savedBadge = el('span', 'cospan-model-saved-badge', tr.modelSaved);
+              savedBadge.dataset.seq = String(state.lastSavedSeq);
+              headMeta.appendChild(savedBadge);
+            }
             if (info.source) {
               const sourceEl = el('span', 'cospan-model-source cospan-mono', info.source);
               sourceEl.title = info.source;
-              head.appendChild(sourceEl);
+              headMeta.appendChild(sourceEl);
             }
-            row.appendChild(head);
+            if (headMeta.children.length) headTop.appendChild(headMeta);
+            head.appendChild(headTop);
 
             const models = Array.isArray(info.models) ? info.models : [];
+            const effectiveItems = buildEffectiveModelItems(tr, targetDefaults, models);
+            if (effectiveItems.length) {
+              const effWrap = el('div', 'cospan-model-effective cospan-mono');
+              effWrap.title = effectiveItems
+                .map((it) => (it.prefix ? `${it.prefix}: ${it.value}` : it.value))
+                .join(' · ');
+              for (const item of effectiveItems) {
+                const effLine = el('span', 'cospan-model-effective-item');
+                if (item.prefix) {
+                  effLine.appendChild(el('span', 'cospan-model-effective-prefix', item.prefix));
+                }
+                effLine.appendChild(el('span', 'cospan-model-effective-value', item.value));
+                effWrap.appendChild(effLine);
+              }
+              head.appendChild(effWrap);
+            }
+
+            row.appendChild(head);
+
             if (!models.length) {
               const emptyHint = el(
                 'div',
@@ -3351,6 +4047,7 @@ body[data-ds-dark-theme] .cospan-board,
             emptyEl.dataset.state = 'empty';
             modelBody.appendChild(emptyEl);
           }
+          pendingModelFocus = null;
         }
 
         function renderHeaderAndCaps() {
@@ -3699,6 +4396,9 @@ body[data-ds-dark-theme] .cospan-board,
           },
           destroy() {
             state.destroyed = true;
+            state.openModelMenu = null;
+            openModelLineEl = null;
+            syncModelMenuListeners();
             stopTimers();
             if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
               document.removeEventListener('visibilitychange', onVisibilityChange);
