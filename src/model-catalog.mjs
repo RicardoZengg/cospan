@@ -14,9 +14,10 @@ const EFFORT_ORDER = ['off', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'
 const CODEX_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
 const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const DSH_FALLBACK_EFFORTS = ['off', 'low', 'high', 'max'];
-// Only the network probe is worth caching: the other targets read local config that the
-// owning app rewrites while it runs (magpie regenerates its codex catalog in place).
-const CACHED_TARGETS = new Set(['agy']);
+// Where a target's model list comes from decides whether it may be cached: a network probe
+// costs seconds, while local config is cheap to re-read and the owning app can rewrite it
+// under us (magpie regenerates the codex catalog in place), so those are always read live.
+const MODEL_SOURCES = { agy: 'probe', codex: 'files', dsh: 'files', claude: 'files' };
 
 export function modelsCachePath() {
   return path.join(cospanHomeDir(), 'models-cache.json');
@@ -440,7 +441,7 @@ export function discoverTargetModels(target, options = {}) {
     deps = {},
   } = options;
   const resolved = resolveDeps(deps);
-  const useCache = CACHED_TARGETS.has(target);
+  const useCache = MODEL_SOURCES[target] === 'probe';
   const cached = useCache ? readCacheFile(cachePath, resolved.readFile) : null;
   const hit = cached?.targets?.[target];
   if (!refresh && hit && now - Number(hit.fetched_at || 0) < MODELS_CACHE_TTL_MS) {

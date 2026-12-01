@@ -363,6 +363,23 @@ test('discoverTargetModels keeps builtin codex ids when no catalog exists', () =
   }
 });
 
+test('discoverTargetModels only caches probe-based targets', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-policy-'));
+  try {
+    const cachePath = path.join(home, 'models-cache.json');
+    const deps = { home, resolveBinary: () => null, run: () => ({ status: 1, stdout: '' }) };
+    for (const target of ['codex', 'dsh', 'claude']) {
+      discoverTargetModels(target, { cachePath, deps });
+      const again = discoverTargetModels(target, { cachePath, deps });
+      assert.equal(again.cached, false, `${target} must be read live`);
+    }
+    discoverTargetModels('agy', { cachePath, deps });
+    assert.equal(discoverTargetModels('agy', { cachePath, deps }).cached, true);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('discoverAllModels returns an envelope with every requested target', () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-all-'));
   try {
