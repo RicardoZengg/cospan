@@ -15,8 +15,8 @@ export const BUILTIN_CONFIG = {
   updateCheck: true,
   defaults: {
     agy: {
-      model: 'gemini-3.8-flash-medium',
-      askModel: 'gemini-3.8-flash-medium',
+      model: 'gemini-4-hydrogen-medium',
+      askModel: 'gemini-4-hydrogen-medium',
       effort: 'medium',
     },
     codex: {
