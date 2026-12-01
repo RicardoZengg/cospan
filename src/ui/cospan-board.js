@@ -549,6 +549,18 @@ const CospanBoard = (function () {
     if (node && typeof node.focus === 'function') node.focus();
   }
 
+  function setStyleProp(node, prop, val) {
+    if (!node || !node.style) return;
+    if (typeof node.style.setProperty === 'function') node.style.setProperty(prop, val);
+    else node.style[prop] = val;
+  }
+
+  function effortFillPercent(idx, count, isInherit) {
+    if (isInherit || count <= 0) return '0%';
+    if (count === 1) return '100%';
+    return `${Math.round((idx / (count - 1)) * 100)}%`;
+  }
+
   function formatPickerModelLabel(model) {
     const id = String((model && model.id) || '').trim();
     const label = String((model && model.label) || '').trim();
@@ -781,7 +793,6 @@ const CospanBoard = (function () {
       modelsNotice: '',
       modelsNoticeTone: '',
       openModelMenu: null,
-      expandedEfforts: new Set(),
       modelsRenderRev: 0,
       lastSavedTarget: '',
       lastSavedSeq: 0,
@@ -1752,111 +1763,100 @@ const CospanBoard = (function () {
       const effectiveEffort =
         currentEffort !== 'inherit' && efforts.includes(currentEffort) ? currentEffort : 'inherit';
       const hasEfforts = efforts.length > 0;
-      const isExpanded =
-        hasEfforts && (effectiveEffort !== 'inherit' || state.expandedEfforts.has(effortKey));
+      const isInherit = effectiveEffort === 'inherit';
 
       const effortBox = el('div', 'cospan-effort-select');
       effortBox.setAttribute('role', 'group');
       effortBox.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
-      effortBox.dataset.expanded = String(isExpanded);
-      effortBox.dataset.selected = String(hasEfforts && effectiveEffort !== 'inherit');
+      effortBox.dataset.inherit = String(isInherit);
+      effortBox.dataset.selected = String(hasEfforts && !isInherit);
       effortBox.hidden = !hasEfforts;
 
-      if (!hasEfforts) {
-        state.expandedEfforts.delete(effortKey);
-        return { effortBox, isExpanded: false };
-      }
+      if (!hasEfforts) return effortBox;
 
-      if (!isExpanded) {
-        const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
-        chip.type = 'button';
-        chip.title = tr.inheritLabel;
-        chip.setAttribute('aria-expanded', 'false');
-        chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
-        chip.addEventListener('click', () => {
-          state.expandedEfforts.add(effortKey);
-          pendingModelFocus = { kind: 'effort-btn', key: effortKey, index: 1 };
+      const activeIdx = isInherit ? 0 : Math.max(0, efforts.indexOf(effectiveEffort));
+      const maxIdx = Math.max(0, efforts.length - 1);
+
+      const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
+      chip.type = 'button';
+      chip.title = tr.inheritLabel;
+      chip.dataset.active = String(isInherit);
+      chip.setAttribute('aria-pressed', String(isInherit));
+      chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
+
+      const slider = el('input', 'cospan-effort-slider');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = String(maxIdx);
+      slider.step = '1';
+      slider.value = String(activeIdx);
+      slider.dataset.inherit = String(isInherit);
+      slider.title = isInherit ? tr.inheritLabel : effectiveEffort;
+      slider.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
+      slider.setAttribute('aria-valuemin', '0');
+      slider.setAttribute('aria-valuemax', String(maxIdx));
+      slider.setAttribute('aria-valuenow', String(activeIdx));
+      slider.setAttribute('aria-valuetext', isInherit ? tr.inheritLabel : effectiveEffort);
+      setStyleProp(
+        slider,
+        '--cospan-effort-pct',
+        effortFillPercent(activeIdx, efforts.length, isInherit)
+      );
+
+      const valueEl = el(
+        'span',
+        'cospan-effort-value cospan-mono',
+        isInherit ? '—' : effectiveEffort
+      );
+      valueEl.dataset.inherit = String(isInherit);
+      valueEl.setAttribute('aria-hidden', 'true');
+
+      const readSliderLevel = () => {
+        const raw = Number(slider.value);
+        const idx = Math.min(Math.max(0, Number.isFinite(raw) ? raw : 0), maxIdx);
+        return { idx, level: efforts[idx] };
+      };
+
+      chip.addEventListener('click', () => {
+        pendingModelFocus = { kind: 'effort-chip', key: effortKey };
+        if (currentEffort !== 'inherit') {
+          void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', 'inherit');
+        } else if (slider.dataset.inherit !== 'true') {
           bumpModelsRev();
           renderModels();
-        });
-        effortBox.appendChild(chip);
-        if (
-          pendingModelFocus &&
-          pendingModelFocus.kind === 'effort-chip' &&
-          pendingModelFocus.key === effortKey
-        ) {
-          focusSafe(chip);
         }
-        return { effortBox, isExpanded: false };
-      }
-
-      const items = [
-        { value: 'inherit', label: tr.effortDefaultChip, title: tr.inheritLabel, isDefault: true },
-        ...efforts.map((level) => ({ value: level, label: level, title: level, isDefault: false })),
-      ];
-      const btnEls = [];
-
-      items.forEach((item, idx) => {
-        const active = item.value === effectiveEffort;
-        const btn = el('button', 'cospan-effort-btn', item.label);
-        btn.type = 'button';
-        btn.title = item.title;
-        btn.dataset.value = item.value;
-        btn.dataset.kind = item.isDefault ? 'default' : 'level';
-        btn.dataset.active = String(active);
-        btn.setAttribute('aria-pressed', String(active));
-
-        btn.addEventListener('click', () => {
-          if (item.value === 'inherit') {
-            state.expandedEfforts.delete(effortKey);
-            pendingModelFocus = { kind: 'effort-chip', key: effortKey };
-            if (currentEffort !== 'inherit') {
-              void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', 'inherit');
-            } else {
-              bumpModelsRev();
-              renderModels();
-            }
-            return;
-          }
-          if (item.value === effectiveEffort) return;
-          state.expandedEfforts.delete(effortKey);
-          pendingModelFocus = { kind: 'effort-btn', key: effortKey, index: idx };
-          void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', item.value);
-        });
-
-        btn.addEventListener('keydown', (ev) => {
-          if (!ev) return;
-          const move = (nextIdx) => {
-            if (typeof ev.preventDefault === 'function') ev.preventDefault();
-            focusSafe(btnEls[nextIdx]);
-          };
-          if (ev.key === 'ArrowRight') move((idx + 1) % btnEls.length);
-          else if (ev.key === 'ArrowLeft') move((idx - 1 + btnEls.length) % btnEls.length);
-          else if (ev.key === 'Home') move(0);
-          else if (ev.key === 'End') move(btnEls.length - 1);
-          else if (ev.key === 'Escape' && effectiveEffort === 'inherit') {
-            if (typeof ev.preventDefault === 'function') ev.preventDefault();
-            state.expandedEfforts.delete(effortKey);
-            pendingModelFocus = { kind: 'effort-chip', key: effortKey };
-            bumpModelsRev();
-            renderModels();
-          }
-        });
-
-        btnEls.push(btn);
-        effortBox.appendChild(btn);
       });
 
-      if (
-        pendingModelFocus &&
-        pendingModelFocus.kind === 'effort-btn' &&
-        pendingModelFocus.key === effortKey
-      ) {
-        const focusIdx = Math.min(Math.max(0, pendingModelFocus.index), btnEls.length - 1);
-        focusSafe(btnEls[focusIdx]);
+      slider.addEventListener('input', () => {
+        const { idx, level } = readSliderLevel();
+        slider.dataset.inherit = 'false';
+        slider.title = level;
+        slider.setAttribute('aria-valuenow', String(idx));
+        slider.setAttribute('aria-valuetext', level);
+        setStyleProp(slider, '--cospan-effort-pct', effortFillPercent(idx, efforts.length, false));
+        effortBox.dataset.inherit = 'false';
+        effortBox.dataset.selected = 'true';
+        chip.dataset.active = 'false';
+        chip.setAttribute('aria-pressed', 'false');
+        valueEl.textContent = level;
+        valueEl.dataset.inherit = 'false';
+      });
+
+      slider.addEventListener('change', () => {
+        const { level } = readSliderLevel();
+        if (level === effectiveEffort) return;
+        pendingModelFocus = { kind: 'effort-slider', key: effortKey };
+        void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
+      });
+
+      effortBox.append(chip, slider, valueEl);
+
+      if (pendingModelFocus && pendingModelFocus.key === effortKey) {
+        if (pendingModelFocus.kind === 'effort-chip') focusSafe(chip);
+        else if (pendingModelFocus.kind === 'effort-slider') focusSafe(slider);
       }
 
-      return { effortBox, isExpanded: true };
+      return effortBox;
     }
 
     function buildModelLine(tr, targetId, kind, models, targetDefaults) {
@@ -1959,7 +1959,7 @@ const CospanBoard = (function () {
         focusSafe(trigger);
       }
 
-      const { effortBox, isExpanded: effortExpanded } = buildEffortControl(
+      const effortBox = buildEffortControl(
         tr,
         targetId,
         kind,
@@ -1970,7 +1970,6 @@ const CospanBoard = (function () {
 
       line.dataset.open = String(isOpen);
       line.dataset.hasEfforts = String((chosen.efforts || []).length > 0);
-      line.dataset.effortExpanded = String(effortExpanded);
       line.append(modelWrap, effortBox);
 
       if (isOpen) {
@@ -1987,7 +1986,6 @@ const CospanBoard = (function () {
             syncModelMenuListeners();
             pendingModelFocus = { kind: 'trigger', key: menuKey };
             if (nextValue !== effectiveModel) {
-              state.expandedEfforts.delete(menuKey);
               void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', nextValue);
             } else {
               bumpModelsRev();
