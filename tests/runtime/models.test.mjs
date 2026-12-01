@@ -375,6 +375,8 @@ test('discoverTargetModels only caches probe-based targets', () => {
     }
     discoverTargetModels('agy', { cachePath, deps });
     assert.equal(discoverTargetModels('agy', { cachePath, deps }).cached, true);
+    const stored = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
+    assert.deepEqual(Object.keys(stored.targets), ['agy']);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

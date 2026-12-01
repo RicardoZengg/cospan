@@ -450,7 +450,11 @@ export function discoverTargetModels(target, options = {}) {
   const probed = probeTarget(target, resolved);
   const result = { target, ...probed, fetched_at: now, cached: false };
   if (writeCache && useCache) {
-    const next = { updated_at: new Date(now).toISOString(), targets: { ...cached?.targets } };
+    // Drop entries a previous version may have cached for file-based targets.
+    const kept = Object.fromEntries(
+      Object.entries(cached?.targets || {}).filter(([id]) => MODEL_SOURCES[id] === 'probe')
+    );
+    const next = { updated_at: new Date(now).toISOString(), targets: { ...kept } };
     next.targets[target] = result;
     try {
       fs.mkdirSync(path.dirname(cachePath), { recursive: true });
