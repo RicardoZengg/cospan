@@ -1289,6 +1289,103 @@ body[data-ds-dark-theme] .cospan-board,
     transition: none !important;
   }
 }
+
+/* Model & effort picker */
+.cospan-model-section {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.18));
+}
+
+.cospan-model-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cospan-model-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cospan-model-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cospan-model-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cospan-model-target {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, inherit);
+}
+
+.cospan-model-source {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.cospan-model-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cospan-model-kind {
+  width: 28px;
+  flex: none;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.cospan-model-select {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--dsw-radius-sm, 6px);
+  border: 0.5px solid var(--dsw-alias-border-l1, rgba(128, 128, 128, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-primary, inherit);
+  font-size: 11px;
+  font-family: inherit;
+}
+
+.cospan-effort-select {
+  flex: none;
+  width: 96px;
+}
+
+.cospan-model-hint,
+.cospan-model-notice {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.cospan-model-notice {
+  margin-top: 6px;
+}
+
+.cospan-model-section[hidden],
+.cospan-model-body[hidden] {
+  display: none;
+}
 `;
 
     // prettier-ignore
@@ -1298,6 +1395,7 @@ body[data-ds-dark-theme] .cospan-board,
       const TICK_MS = 1000;
       const LANG_STORAGE_KEY = 'cospan-board-lang';
       const CAP_STORAGE_KEY = 'cospan-board-cap-open';
+      const MODEL_ORDER = ['agy', 'codex', 'dsh', 'claude'];
 
       const I18N = {
         zh: {
@@ -1337,6 +1435,16 @@ body[data-ds-dark-theme] .cospan-board,
           todayAt: (hm) => `今天 ${hm}`,
           yesterdayAt: (hm) => `昨天 ${hm}`,
           refreshTip: '刷新当前工作区委派记录',
+          modelsTitle: '模型与强度',
+          modelsHint: '选择后写入 cospan 配置',
+          modelsLoading: '正在探测可用模型…',
+          modelsEmpty: '未发现可用模型',
+          modelsError: '探测失败',
+          sendLabel: '发送',
+          askLabel: '提问',
+          inheritLabel: '继承默认',
+          modelSaved: '已保存',
+          modelSaveFailed: '保存失败',
         },
         en: {
           capSub: 'Cross-harness delegation',
@@ -1375,6 +1483,16 @@ body[data-ds-dark-theme] .cospan-board,
           todayAt: (hm) => `Today ${hm}`,
           yesterdayAt: (hm) => `Yesterday ${hm}`,
           refreshTip: 'Refresh workspace delegations',
+          modelsTitle: 'Models & effort',
+          modelsHint: 'Selections are saved to the cospan config',
+          modelsLoading: 'Discovering available models…',
+          modelsEmpty: 'No models discovered',
+          modelsError: 'Discovery failed',
+          sendLabel: 'Send',
+          askLabel: 'Ask',
+          inheritLabel: 'Inherit',
+          modelSaved: 'Saved',
+          modelSaveFailed: 'Save failed',
         },
       };
 
@@ -1997,6 +2115,11 @@ body[data-ds-dark-theme] .cospan-board,
           detailQueued: new Set(),
           canceling: new Set(),
           copiedKeys: new Set(),
+          models: null,
+          modelsLoading: false,
+          modelsError: '',
+          modelsExpanded: false,
+          modelsNotice: '',
           pollTimer: null,
           tickTimer: null,
         };
@@ -2688,6 +2811,182 @@ body[data-ds-dark-theme] .cospan-board,
           if (rec && job) updateCardRecord(rec, job);
         }
 
+        let modelSection = null;
+        let modelToggle = null;
+        let modelChevron = null;
+        let modelTitle = null;
+        let modelBody = null;
+        let modelNotice = null;
+
+        function ensureModelSection() {
+          if (modelSection) return;
+          modelSection = el('div', 'cospan-model-section');
+          const header = el('div', 'cospan-model-header');
+          modelToggle = el('button', 'cospan-model-toggle');
+          modelToggle.type = 'button';
+          modelChevron = createDisclosureEl(false, 'md');
+          modelTitle = el('span', 'cospan-model-title');
+          modelToggle.append(modelChevron, modelTitle);
+          header.appendChild(modelToggle);
+          modelBody = el('div', 'cospan-model-body');
+          modelBody.hidden = true;
+          modelNotice = el('div', 'cospan-model-notice');
+          modelSection.append(header, modelBody, modelNotice);
+          capBody.appendChild(modelSection);
+          modelToggle.addEventListener('click', () => {
+            state.modelsExpanded = !state.modelsExpanded;
+            if (state.modelsExpanded && !state.models && !state.modelsLoading) {
+              void loadModels(false);
+            }
+            renderModels();
+          });
+        }
+
+        async function loadModels(refresh) {
+          if (!adapter || typeof adapter.listModels !== 'function') return;
+          state.modelsLoading = true;
+          state.modelsError = '';
+          renderModels();
+          try {
+            const res = await adapter.listModels({ refresh });
+            if (!res || res.ok === false) {
+              throw new Error((res && (res.error || res.message)) || 'request failed');
+            }
+            state.models = { targets: res.targets || {}, defaults: res.defaults || {} };
+          } catch (err) {
+            state.modelsError = `${t().modelsError}: ${err.message}`;
+          } finally {
+            state.modelsLoading = false;
+            renderModels();
+          }
+        }
+
+        async function saveModelDefault(targetId, key, value) {
+          if (!adapter || typeof adapter.saveConfig !== 'function') return;
+          try {
+            const res = await adapter.saveConfig({ target: targetId, key, value });
+            if (!res || res.ok === false) {
+              throw new Error((res && (res.error || res.message)) || 'request failed');
+            }
+            if (state.models) {
+              const defaults = state.models.defaults || {};
+              defaults[targetId] = { ...(defaults[targetId] || {}), [key]: value };
+              state.models.defaults = defaults;
+            }
+            state.modelsNotice = t().modelSaved;
+          } catch (err) {
+            state.modelsNotice = `${t().modelSaveFailed}: ${err.message}`;
+          }
+          renderModels();
+        }
+
+        function buildModelLine(tr, targetId, kind, models, targetDefaults) {
+          const isAsk = kind === 'ask';
+          const line = el('div', 'cospan-model-line');
+          line.appendChild(el('span', 'cospan-model-kind', isAsk ? tr.askLabel : tr.sendLabel));
+
+          const choices = [
+            { value: 'inherit', label: tr.inheritLabel, efforts: [] },
+            ...models.map((model) => ({
+              value: model.id,
+              label:
+                model.label && model.label !== model.id ? `${model.id} · ${model.label}` : model.id,
+              efforts: model.efforts || [],
+            })),
+          ];
+          const currentModel = (isAsk ? targetDefaults.askModel : targetDefaults.model) || 'inherit';
+          const currentEffort = (isAsk ? targetDefaults.askEffort : targetDefaults.effort) || 'inherit';
+
+          const modelSelect = el('select', 'cospan-model-select');
+          modelSelect.setAttribute('aria-label', `${targetId} ${isAsk ? tr.askLabel : tr.sendLabel}`);
+          for (const choice of choices) {
+            const option = el('option', '', choice.label);
+            option.value = choice.value;
+            option.selected = choice.value === currentModel;
+            modelSelect.appendChild(option);
+          }
+
+          const effortSelect = el('select', 'cospan-model-select cospan-effort-select');
+          const fillEfforts = () => {
+            effortSelect.textContent = '';
+            const chosen = choices.find((choice) => choice.value === modelSelect.value);
+            const efforts = (chosen && chosen.efforts) || [];
+            for (const value of ['inherit', ...efforts]) {
+              const option = el('option', '', value === 'inherit' ? tr.inheritLabel : value);
+              option.value = value;
+              option.selected = value === currentEffort;
+              effortSelect.appendChild(option);
+            }
+            effortSelect.disabled = !efforts.length;
+          };
+          fillEfforts();
+          modelSelect.addEventListener('change', () => {
+            fillEfforts();
+            void saveModelDefault(targetId, isAsk ? 'askModel' : 'model', modelSelect.value);
+          });
+          effortSelect.addEventListener('change', () => {
+            void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', effortSelect.value);
+          });
+
+          line.append(modelSelect, effortSelect);
+          return line;
+        }
+
+        function renderModels() {
+          const tr = t();
+          ensureModelSection();
+          const available = Boolean(adapter && typeof adapter.listModels === 'function');
+          modelSection.hidden = !available;
+          if (!available) return;
+          modelTitle.textContent = tr.modelsTitle;
+          const nextChev = createDisclosureEl(state.modelsExpanded, 'md');
+          modelChevron.replaceWith(nextChev);
+          modelChevron = nextChev;
+          modelToggle.setAttribute('aria-expanded', String(state.modelsExpanded));
+          modelToggle.title = tr.modelsHint;
+          modelBody.hidden = !state.modelsExpanded;
+          modelNotice.textContent = state.modelsNotice || '';
+          if (!state.modelsExpanded) return;
+
+          modelBody.textContent = '';
+          if (state.modelsLoading) {
+            modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsLoading));
+            return;
+          }
+          if (state.modelsError) {
+            modelBody.appendChild(el('div', 'cospan-model-hint', state.modelsError));
+            return;
+          }
+          const discovered = (state.models && state.models.targets) || {};
+          const defaults = (state.models && state.models.defaults) || {};
+          let rendered = 0;
+          for (const targetId of MODEL_ORDER) {
+            const info = discovered[targetId];
+            if (!info) continue;
+            rendered += 1;
+            const row = el('div', 'cospan-model-row');
+            const head = el('div', 'cospan-model-head');
+            head.appendChild(el('span', 'cospan-model-target cospan-mono', targetId));
+            if (info.source) {
+              head.appendChild(el('span', 'cospan-model-source cospan-mono', info.source));
+            }
+            row.appendChild(head);
+            const models = Array.isArray(info.models) ? info.models : [];
+            if (!models.length) {
+              row.appendChild(
+                el('div', 'cospan-model-hint', info.warning || info.error || tr.modelsEmpty)
+              );
+              modelBody.appendChild(row);
+              continue;
+            }
+            const targetDefaults = defaults[targetId] || {};
+            row.appendChild(buildModelLine(tr, targetId, 'send', models, targetDefaults));
+            row.appendChild(buildModelLine(tr, targetId, 'ask', models, targetDefaults));
+            modelBody.appendChild(row);
+          }
+          if (!rendered) modelBody.appendChild(el('div', 'cospan-model-hint', tr.modelsEmpty));
+        }
+
         function renderHeaderAndCaps() {
           const tr = t();
           const canInsert = Boolean(adapter && typeof adapter.prefillInput === 'function');
@@ -2744,6 +3043,8 @@ body[data-ds-dark-theme] .cospan-board,
               capHintRow.textContent = canInsert ? tr.capHintInsert : tr.capHintCopy;
             }
           }
+
+          renderModels();
 
           sectionTitleText.textContent = tr.tasksTitle;
           const sessionMatches = state.jobs.filter((j) => j.caller_match).length;
@@ -3319,6 +3620,21 @@ body[data-ds-dark-theme] .cospan-board,
                 return { ok: false, message: 'No active DSH session.' };
               }
               return postCospanCtl(sessionRef.current, { action: 'cancel', id: jobId });
+            },
+            async listModels({ refresh } = {}) {
+              if (!sessionRef.current) {
+                return { ok: false, error: 'No active DSH session' };
+              }
+              return postCospanCtl(sessionRef.current, {
+                action: 'models',
+                refresh: Boolean(refresh),
+              });
+            },
+            async saveConfig({ target, key, value }) {
+              if (!sessionRef.current) {
+                return { ok: false, error: 'No active DSH session' };
+              }
+              return postCospanCtl(sessionRef.current, { action: 'config', target, key, value });
             },
           };
 

@@ -1,0 +1,200 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  discoverAllModels,
+  discoverTargetModels,
+  effortsForTarget,
+  parseAgyModels,
+  parseCodexModelsCache,
+  parseDshProfileModels,
+} from '../../src/model-catalog.mjs';
+import { setGlobalConfigValue } from '../../src/config.mjs';
+
+const AGY_OUTPUT = [
+  'Fetching available models...',
+  'gemini-4-neon-high\tGemini 4 Neon (High)',
+  'gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)',
+  'gemini-4-neon-medium\tGemini 4 Neon (Medium)',
+  'gemini-4-neon-low\tGemini 4 Neon (Low)',
+  'gemini-4-carbon-medium\tGemini 4 Carbon (Medium)',
+  'gemini-4-carbon-high\tGemini 4 Carbon (High)',
+  'gemini-pro-orchestrator\tGemini Pro Orchestrator',
+  'claude-opus-5-5-low\tClaude Opus 5.5 (Low)',
+  'claude-opus-5-5-high\tClaude Opus 5.5 (High)',
+  '',
+].join('\n');
+
+const DSH_YAML = [
+  '- id: llm-pi-ai',
+  '  name: magpie',
+  '  config:',
+  '    providers:',
+  '      magpie:',
+  '        displayName: magpie',
+  '        models:',
+  '          - id: group/deepseek-v4.1-flash',
+  '            name: DeepSeek-V4.1-Flash · routing group',
+  '            reasoningEfforts:',
+  '              low: low',
+  '              high: high',
+  '              max: max',
+  '          - id: group/hy4',
+  '            name: Hy4 · routing group',
+  '            reasoningEfforts:',
+  '              high: high',
+  '      other:',
+  '        models:',
+  '          - id: plain-model',
+  '            name: Plain',
+  '- id: agent-default-model',
+  '  config:',
+  '    provider: magpie',
+  '',
+].join('\n');
+
+function withTempHome(fn) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-test-'));
+  const prevHome = process.env.COSPAN_HOME;
+  process.env.COSPAN_HOME = home;
+  try {
+    return fn(home);
+  } finally {
+    if (prevHome === undefined) delete process.env.COSPAN_HOME;
+    else process.env.COSPAN_HOME = prevHome;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test('parseAgyModels collapses per-effort variants into families', () => {
+  const models = parseAgyModels(AGY_OUTPUT);
+  const neon = models.find((m) => m.id === 'gemini-4-neon');
+  assert.ok(neon);
+  assert.deepEqual(neon.efforts, ['low', 'medium', 'high', 'xhigh']);
+  assert.equal(neon.label, 'Gemini 4 Neon');
+  const carbon = models.find((m) => m.id === 'gemini-4-carbon');
+  assert.deepEqual(carbon.efforts, ['medium', 'high']);
+  const orchestrator = models.find((m) => m.id === 'gemini-pro-orchestrator');
+  assert.deepEqual(orchestrator.efforts, []);
+  assert.ok(models.some((m) => m.id === 'claude-opus-5-5'));
+});
+
+test('parseCodexModelsCache reads slug and display name', () => {
+  const models = parseCodexModelsCache(
+    JSON.stringify({ models: [{ slug: 'group/gpt-6.2-sol', display_name: 'GPT-6.2 Sol' }] })
+  );
+  assert.deepEqual(models, [
+    { id: 'group/gpt-6.2-sol', label: 'GPT-6.2 Sol', efforts: effortsForTarget('codex') },
+  ]);
+});
+
+test('parseDshProfileModels prefixes the provider and keeps declared efforts', () => {
+  const { models } = parseDshProfileModels(DSH_YAML);
+  const flash = models.find((m) => m.id === 'magpie/group/deepseek-v4.1-flash');
+  assert.ok(flash, JSON.stringify(models));
+  assert.deepEqual(flash.efforts, ['low', 'high', 'max']);
+  assert.equal(flash.label, 'DeepSeek-V4.1-Flash · routing group');
+  const hy4 = models.find((m) => m.id === 'magpie/group/hy4');
+  assert.deepEqual(hy4.efforts, ['high']);
+  // A provider without reasoningEfforts falls back to the native dsh set.
+  const plain = models.find((m) => m.id === 'other/plain-model');
+  assert.deepEqual(plain.efforts, ['off', 'low', 'high', 'max']);
+});
+
+test('discoverTargetModels caches and honours refresh', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-cache-'));
+  try {
+    const cachePath = path.join(home, 'models-cache.json');
+    let calls = 0;
+    const deps = {
+      home,
+      resolveBinary: () => '/fake/agy',
+      run: () => {
+        calls += 1;
+        return { status: 0, stdout: AGY_OUTPUT };
+      },
+      readFile: (p) => fs.readFileSync(p, 'utf8'),
+    };
+    const first = discoverTargetModels('agy', { cachePath, deps, now: 1000 });
+    assert.equal(first.cached, false);
+    assert.equal(calls, 1);
+    const second = discoverTargetModels('agy', { cachePath, deps, now: 2000 });
+    assert.equal(second.cached, true);
+    assert.equal(calls, 1);
+    const refreshed = discoverTargetModels('agy', { cachePath, deps, now: 3000, refresh: true });
+    assert.equal(refreshed.cached, false);
+    assert.equal(calls, 2);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverTargetModels degrades to a warning instead of throwing', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-degrade-'));
+  try {
+    const cachePath = path.join(home, 'models-cache.json');
+    const result = discoverTargetModels('agy', {
+      cachePath,
+      deps: {
+        home,
+        resolveBinary: () => '/fake/agy',
+        run: () => ({ status: 1, stdout: '' }),
+        readFile: () => {
+          throw new Error('missing');
+        },
+      },
+    });
+    assert.deepEqual(result.models, []);
+    assert.match(result.warning, /agy models failed/u);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('discoverAllModels returns an envelope with every requested target', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-all-'));
+  try {
+    const result = discoverAllModels({
+      targets: ['claude'],
+      cachePath: path.join(home, 'models-cache.json'),
+      deps: { home, resolveBinary: () => null, run: () => ({ status: 0, stdout: '' }) },
+    });
+    assert.equal(result.ok, true);
+    assert.ok(result.targets.claude);
+    assert.match(result.targets.claude.warning, /no model list/u);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('setGlobalConfigValue merges sparsely, deletes on null, and keeps a backup', () => {
+  withTempHome((home) => {
+    const file = path.join(home, 'config.json');
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ defaults: { codex: { model: 'sol' } }, custom: { keep: true } }) + '\n'
+    );
+
+    setGlobalConfigValue('defaults.dsh.model=wb');
+    let parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(parsed.defaults.dsh.model, 'wb');
+    assert.equal(parsed.defaults.codex.model, 'sol');
+    assert.deepEqual(parsed.custom, { keep: true });
+    assert.ok(fs.existsSync(`${file}.bak`));
+
+    setGlobalConfigValue('mappings.dsh.zflash=magpie/group/zglm-5.3-flash');
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(parsed.mappings.dsh.zflash, 'magpie/group/zglm-5.3-flash');
+
+    setGlobalConfigValue('defaults.dsh.model=null');
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(parsed.defaults.dsh, undefined);
+
+    assert.throws(() => setGlobalConfigValue('bogus.dsh.model=x'), /invalid config group/u);
+    assert.throws(() => setGlobalConfigValue('defaults.nope.model=x'), /unknown target/u);
+    assert.throws(() => setGlobalConfigValue('defaults.dsh.unknown=x'), /invalid defaults key/u);
+    assert.throws(() => setGlobalConfigValue('defaults.dsh.model'), /invalid assignment/u);
+  });
+});

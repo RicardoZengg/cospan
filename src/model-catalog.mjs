@@ -1,0 +1,323 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { cospanHomeDir } from './config.mjs';
+import { resolveTargetBinary } from './targets.mjs';
+
+export const MODEL_TARGETS = ['agy', 'codex', 'dsh', 'claude'];
+export const MODELS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+export const MODELS_PROBE_TIMEOUT_MS = 20 * 1000;
+
+const EFFORT_SUFFIX_RE = /^(.*)-(low|medium|high|xhigh)$/i;
+const EFFORT_ORDER = ['off', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+const CODEX_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
+const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const DSH_FALLBACK_EFFORTS = ['off', 'low', 'high', 'max'];
+
+export function modelsCachePath() {
+  return path.join(cospanHomeDir(), 'models-cache.json');
+}
+
+function sortEfforts(list) {
+  const unique = [...new Set((list || []).filter(Boolean).map((e) => String(e).toLowerCase()))];
+  return unique.sort((a, b) => EFFORT_ORDER.indexOf(a) - EFFORT_ORDER.indexOf(b));
+}
+
+function cleanScalar(raw) {
+  return String(raw || '')
+    .replace(/\s+#.*$/u, '')
+    .trim()
+    .replace(/^["']|["']$/gu, '');
+}
+
+// `agy models` prints one line per model/effort pair: `<id>\t<label>`.
+// Group the effort variants back into one picker entry per family.
+export function parseAgyModels(stdout) {
+  const grouped = new Map();
+  for (const line of String(stdout || '').split(/\r?\n/u)) {
+    const trimmed = line.trim();
+    if (!trimmed || !trimmed.includes('\t')) continue;
+    const [rawId, ...labelParts] = trimmed.split('\t');
+    const id = rawId.trim();
+    if (!id || /\s/u.test(id)) continue;
+    const match = EFFORT_SUFFIX_RE.exec(id);
+    const family = match ? match[1] : id;
+    const label = labelParts.join(' ').trim() || family;
+    if (!grouped.has(family)) {
+      grouped.set(family, {
+        id: family,
+        label: label.replace(/\s*\((?:low|medium|high|xhigh)\)$/iu, '') || family,
+        efforts: [],
+      });
+    }
+    if (match) grouped.get(family).efforts.push(match[2]);
+  }
+  return [...grouped.values()].map((m) => ({ ...m, efforts: sortEfforts(m.efforts) }));
+}
+
+export function parseCodexModelsCache(raw) {
+  let parsed;
+  try {
+    parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return [];
+  }
+  const list = Array.isArray(parsed?.models) ? parsed.models : [];
+  return list
+    .map((m) => ({
+      id: String(m?.slug || '').trim(),
+      label: String(m?.display_name || m?.slug || '').trim(),
+      efforts: CODEX_EFFORTS,
+    }))
+    .filter((m) => m.id);
+}
+
+// Profile patch layer shape:
+//   models:
+//     - id: group/deepseek-v4.1-flash
+//       name: DeepSeek-V4.1-Flash · routing group
+//       reasoningEfforts:
+//         low: low
+//         high: high
+function createDshScanState() {
+  return {
+    models: [],
+    defaultProvider: null,
+    providersIndent: -1,
+    currentProvider: null,
+    entryProvider: null,
+    modelsIndent: -1,
+    effortIndent: -1,
+    entry: null,
+  };
+}
+
+function handleDshProviderLine(state, body, indent) {
+  const defaultMatch = /^provider:\s*(.+)$/u.exec(body);
+  if (defaultMatch) {
+    if (!state.defaultProvider) state.defaultProvider = cleanScalar(defaultMatch[1]);
+    return true;
+  }
+  if (/^providers:\s*$/u.test(body)) {
+    state.providersIndent = indent;
+    state.currentProvider = null;
+    return true;
+  }
+  if (state.providersIndent >= 0 && indent === state.providersIndent + 2) {
+    const keyMatch = /^([A-Za-z0-9._-]+):\s*$/u.exec(body);
+    if (keyMatch) {
+      state.currentProvider = keyMatch[1];
+      return true;
+    }
+  }
+  return false;
+}
+
+function handleDshModelLine(state, body, indent) {
+  if (/^models:\s*$/u.test(body)) {
+    state.modelsIndent = indent;
+    state.entryProvider = state.currentProvider || state.defaultProvider;
+    state.effortIndent = -1;
+    state.entry = null;
+    return;
+  }
+  if (state.modelsIndent < 0) return;
+  if (indent <= state.modelsIndent) {
+    state.modelsIndent = -1;
+    state.effortIndent = -1;
+    state.entry = null;
+    return;
+  }
+  const idMatch = /^-\s*id:\s*(.+)$/u.exec(body);
+  if (idMatch) {
+    state.entry = {
+      id: cleanScalar(idMatch[1]),
+      label: cleanScalar(idMatch[1]),
+      efforts: [],
+      provider: state.entryProvider,
+    };
+    state.models.push(state.entry);
+    state.effortIndent = -1;
+    return;
+  }
+  if (!state.entry) return;
+  if (state.effortIndent >= 0) {
+    if (indent <= state.effortIndent) {
+      state.effortIndent = -1;
+      return;
+    }
+    const effortMatch = /^([A-Za-z0-9_-]+):/u.exec(body);
+    if (effortMatch) state.entry.efforts.push(effortMatch[1]);
+    return;
+  }
+  const nameMatch = /^name:\s*(.+)$/u.exec(body);
+  if (nameMatch) {
+    state.entry.label = cleanScalar(nameMatch[1]) || state.entry.id;
+    return;
+  }
+  if (/^reasoningEfforts:\s*$/u.test(body)) state.effortIndent = indent;
+}
+
+export function parseDshProfileModels(yamlText) {
+  const state = createDshScanState();
+  for (const raw of String(yamlText || '').split(/\r?\n/u)) {
+    const body = raw.trim();
+    if (!body || body.startsWith('#')) continue;
+    const indent = raw.length - raw.trimStart().length;
+    if (handleDshProviderLine(state, body, indent)) continue;
+    handleDshModelLine(state, body, indent);
+  }
+  const qualified = state.models.map((model) => {
+    const prefix = model.provider || state.defaultProvider;
+    return {
+      id: prefix && !model.id.startsWith(`${prefix}/`) ? `${prefix}/${model.id}` : model.id,
+      label: model.label,
+      efforts: sortEfforts(model.efforts.length ? model.efforts : DSH_FALLBACK_EFFORTS),
+    };
+  });
+  return { provider: state.defaultProvider, models: qualified };
+}
+
+export function effortsForTarget(target, modelId) {
+  if (target === 'agy') {
+    const match = EFFORT_SUFFIX_RE.exec(String(modelId || ''));
+    const family = match ? match[1] : String(modelId || '');
+    return /^gemini-4-(neon|hydrogen)$/iu.test(family)
+      ? ['low', 'medium', 'high', 'xhigh']
+      : ['low', 'medium', 'high'];
+  }
+  if (target === 'codex') return [...CODEX_EFFORTS];
+  if (target === 'claude') return [...CLAUDE_EFFORTS];
+  if (target === 'dsh') return [...DSH_FALLBACK_EFFORTS];
+  return [];
+}
+
+function defaultRun(bin, args) {
+  const res = spawnSync(bin, args, {
+    encoding: 'utf8',
+    timeout: MODELS_PROBE_TIMEOUT_MS,
+    windowsHide: true,
+  });
+  return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+function dshProfileCandidates(home) {
+  const root = process.env.DSH_HOME || path.join(home, '.dsh');
+  return [
+    path.join(root, 'profiles', 'headless', 'cordis.patch.yml'),
+    path.join(root, 'profiles', 'desktop', 'cordis.patch.yml'),
+    path.join(root, 'cordis.patch.yml'),
+  ];
+}
+
+function resolveCodexCatalogFile(codexHome, readFile) {
+  try {
+    const toml = readFile(path.join(codexHome, 'config.toml'));
+    const match = /^\s*model_catalog_json\s*=\s*"([^"]+)"/mu.exec(toml);
+    if (!match) return null;
+    const raw = match[1].trim();
+    return path.isAbsolute(raw) ? raw : path.join(codexHome, raw);
+  } catch {
+    return null;
+  }
+}
+
+function probeTarget(target, deps) {
+  const { home, resolveBinary, run, readFile } = deps;
+  const binary = resolveBinary(target);
+  if (target === 'agy') {
+    if (!binary) return { source: 'missing', models: [], warning: 'agy binary not found' };
+    const res = run(binary, ['models']);
+    if (res.status !== 0) {
+      return { source: 'probe-failed', models: [], warning: 'agy models failed; using shortcuts' };
+    }
+    return { source: 'agy models', models: parseAgyModels(res.stdout) };
+  }
+  if (target === 'codex') {
+    const codexHome = path.join(home, '.codex');
+    const candidates = [
+      resolveCodexCatalogFile(codexHome, readFile),
+      path.join(codexHome, 'models_cache.json'),
+    ].filter(Boolean);
+    for (const file of candidates) {
+      try {
+        const models = parseCodexModelsCache(readFile(file));
+        if (models.length) return { source: file, models };
+      } catch {}
+    }
+    return {
+      source: 'missing',
+      models: [],
+      warning: 'no codex model catalog found; using shortcuts',
+    };
+  }
+  if (target === 'dsh') {
+    for (const file of dshProfileCandidates(home)) {
+      try {
+        const parsed = parseDshProfileModels(readFile(file));
+        if (parsed.models.length) return { source: file, models: parsed.models };
+      } catch {}
+    }
+    return {
+      source: 'missing',
+      models: [],
+      warning: 'no dsh profile models found; using shortcuts',
+    };
+  }
+  if (target === 'claude') {
+    return {
+      source: binary ? 'claude (no model list)' : 'missing',
+      models: [],
+      warning: 'claude exposes no model list; pass --model explicitly',
+    };
+  }
+  return { source: 'unknown', models: [], warning: `unknown target "${target}"` };
+}
+
+function readCacheFile(cachePath, readFile) {
+  try {
+    return JSON.parse(readFile(cachePath));
+  } catch {
+    return null;
+  }
+}
+
+export function discoverTargetModels(target, options = {}) {
+  const {
+    refresh = false,
+    now = Date.now(),
+    cachePath = modelsCachePath(),
+    writeCache = true,
+    deps = {},
+  } = options;
+  const resolved = {
+    home: deps.home || os.homedir(),
+    resolveBinary: deps.resolveBinary || resolveTargetBinary,
+    run: deps.run || defaultRun,
+    readFile: deps.readFile || ((p) => fs.readFileSync(p, 'utf8')),
+  };
+  const cached = readCacheFile(cachePath, resolved.readFile);
+  const hit = cached?.targets?.[target];
+  if (!refresh && hit && now - Number(hit.fetched_at || 0) < MODELS_CACHE_TTL_MS) {
+    return { target, ...hit, cached: true };
+  }
+  const probed = probeTarget(target, resolved);
+  const result = { target, ...probed, fetched_at: now, cached: false };
+  if (writeCache) {
+    const next = { updated_at: new Date(now).toISOString(), targets: { ...cached?.targets } };
+    next.targets[target] = result;
+    try {
+      fs.mkdirSync(path.dirname(cachePath), { recursive: true });
+      fs.writeFileSync(cachePath, JSON.stringify(next, null, 2) + '\n');
+    } catch {}
+  }
+  return result;
+}
+
+export function discoverAllModels(options = {}) {
+  const targets = options.targets || MODEL_TARGETS;
+  const discovered = {};
+  for (const target of targets) discovered[target] = discoverTargetModels(target, options);
+  return { ok: true, generatedAt: new Date().toISOString(), targets: discovered };
+}
