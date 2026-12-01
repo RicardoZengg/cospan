@@ -259,20 +259,24 @@ function probeDshModels(deps, readFile) {
       used.push(file);
     } catch {}
   }
-  const models = mergeModelLists(found);
-  if (models.length) {
-    const source = used.length === 1 ? used[0] : `dsh profiles (${used.length} files)`;
-    return { source, models };
+  // Builtin providers live in the app bundle, so keep them even when config declares others.
+  const models = mergeModelLists([...found, builtinDshModels()]);
+  if (!models.length) {
+    return {
+      source: 'missing',
+      models: [],
+      warning: 'no dsh profile models found; using shortcuts',
+    };
   }
-  const builtin = builtinDshModels();
-  if (builtin.length) {
+  if (!found.length) {
     return {
       source: 'dsh builtin defaults',
-      models: builtin,
+      models,
       warning: 'no dsh profile models found; using builtin provider defaults',
     };
   }
-  return { source: 'missing', models: [], warning: 'no dsh profile models found; using shortcuts' };
+  const source = used.length === 1 ? used[0] : `dsh profiles (${used.length} files)`;
+  return { source, models };
 }
 
 function resolveCodexCatalogFile(codexHome, readFile) {

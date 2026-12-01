@@ -163,6 +163,7 @@ test('discoverTargetModels merges every dsh profile and provider', () => {
     const ids = result.models.map((model) => model.id);
     assert.ok(ids.includes('magpie/group/hy4'), ids.join(','));
     assert.ok(ids.includes('aidock/deepseek-v4-1-flash-261017'), ids.join(','));
+    assert.ok(ids.includes('deepseek-official/deepseek-flash'), ids.join(','));
     assert.match(result.source, /2 files/u);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
