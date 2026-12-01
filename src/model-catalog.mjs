@@ -14,6 +14,9 @@ const EFFORT_ORDER = ['off', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh'
 const CODEX_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
 const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const DSH_FALLBACK_EFFORTS = ['off', 'low', 'high', 'max'];
+// Only the network probe is worth caching: the other targets read local config that the
+// owning app rewrites while it runs (magpie regenerates its codex catalog in place).
+const CACHED_TARGETS = new Set(['agy']);
 
 export function modelsCachePath() {
   return path.join(cospanHomeDir(), 'models-cache.json');
@@ -65,6 +68,7 @@ export function parseCodexModelsCache(raw) {
   }
   const list = Array.isArray(parsed?.models) ? parsed.models : [];
   return list
+    .filter((m) => m?.visibility !== 'hide')
     .map((m) => ({
       id: String(m?.slug || '').trim(),
       label: String(m?.display_name || m?.slug || '').trim(),
@@ -436,14 +440,15 @@ export function discoverTargetModels(target, options = {}) {
     deps = {},
   } = options;
   const resolved = resolveDeps(deps);
-  const cached = readCacheFile(cachePath, resolved.readFile);
+  const useCache = CACHED_TARGETS.has(target);
+  const cached = useCache ? readCacheFile(cachePath, resolved.readFile) : null;
   const hit = cached?.targets?.[target];
   if (!refresh && hit && now - Number(hit.fetched_at || 0) < MODELS_CACHE_TTL_MS) {
     return { target, ...hit, cached: true };
   }
   const probed = probeTarget(target, resolved);
   const result = { target, ...probed, fetched_at: now, cached: false };
-  if (writeCache) {
+  if (writeCache && useCache) {
     const next = { updated_at: new Date(now).toISOString(), targets: { ...cached?.targets } };
     next.targets[target] = result;
     try {

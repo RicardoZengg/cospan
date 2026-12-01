@@ -120,6 +120,48 @@ test('parseCodexModelsCache reads slug and display name', () => {
   ]);
 });
 
+test('parseCodexModelsCache skips entries codex hides from its picker', () => {
+  const models = parseCodexModelsCache(
+    JSON.stringify({
+      models: [
+        { slug: 'group/gpt-6.2-sol', display_name: 'GPT-6.2 Sol', visibility: 'list' },
+        { slug: 'gpt-reserve', display_name: 'GPT-Reserve', visibility: 'hide' },
+      ],
+    })
+  );
+  assert.deepEqual(
+    models.map((model) => model.id),
+    ['group/gpt-6.2-sol']
+  );
+});
+
+test('discoverTargetModels re-reads codex catalogs instead of caching them', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cospan-models-codex-live-'));
+  try {
+    const codexHome = path.join(home, '.codex');
+    fs.mkdirSync(codexHome, { recursive: true });
+    const file = path.join(codexHome, 'models_cache.json');
+    const write = (slugs) =>
+      fs.writeFileSync(file, JSON.stringify({ models: slugs.map((slug) => ({ slug })) }));
+    const cachePath = path.join(home, 'models-cache.json');
+    write(['group/first']);
+    const first = discoverTargetModels('codex', { cachePath, deps: { home } });
+    assert.deepEqual(
+      first.models.map((model) => model.id),
+      ['group/first']
+    );
+    write(['group/second']);
+    const second = discoverTargetModels('codex', { cachePath, deps: { home } });
+    assert.equal(second.cached, false);
+    assert.deepEqual(
+      second.models.map((model) => model.id),
+      ['group/second']
+    );
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('parseDshProfileModels prefixes the provider and keeps declared efforts', () => {
   const { models } = parseDshProfileModels(DSH_YAML);
   const flash = models.find((m) => m.id === 'magpie/group/deepseek-v4.1-flash');
