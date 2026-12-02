@@ -6,9 +6,16 @@ const CospanBoard = (function () {
   const LANG_STORAGE_KEY = 'cospan-board-lang';
   const CAP_STORAGE_KEY = 'cospan-board-cap-open';
   const MODEL_ORDER = ['agy', 'codex', 'dsh', 'claude'];
-  const POPOVER_MIN_WIDTH = 280;
+  const POPOVER_MIN_WIDTH = 288;
   const POPOVER_GAP = 6;
   const POPOVER_EDGE_PAD = 8;
+  const POPOVER_EXIT_MS = 140;
+  const HOVER_OPEN_MS = 90;
+  const HOVER_CLOSE_MS = 160;
+  const HOVER_SUPPRESS_MS = 450;
+  const HOVER_PIN_CLICK_MS = 260;
+  const EFFORT_RAIL_H = 26;
+  const EFFORT_RAIL_HALF = EFFORT_RAIL_H / 2;
 
   const I18N = {
     zh: {
@@ -49,6 +56,7 @@ const CospanBoard = (function () {
       yesterdayAt: (hm) => `昨天 ${hm}`,
       refreshTip: '刷新当前工作区委派记录',
       modelsTitle: '模型与强度',
+      modelsMenuTitle: '模型',
       modelsHint: '选择后写入 cospan 配置',
       modelsLoading: '正在探测可用模型…',
       modelsEmpty: '未发现可用模型',
@@ -100,6 +108,7 @@ const CospanBoard = (function () {
       yesterdayAt: (hm) => `Yesterday ${hm}`,
       refreshTip: 'Refresh workspace delegations',
       modelsTitle: 'Models & effort',
+      modelsMenuTitle: 'Models',
       modelsHint: 'Selections are saved to the cospan config',
       modelsLoading: 'Discovering available models…',
       modelsEmpty: 'No models discovered',
@@ -389,19 +398,141 @@ const CospanBoard = (function () {
     '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  const CHEVRON_DOWN_SVG =
+    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
+    '<path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.4" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const MODEL_FAMILY_SVGS = {
+    gemini:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<path d="M8 1.2C8.42 4.82 11.18 7.58 14.8 8C11.18 8.42 8.42 11.18 8 14.8' +
+      'C7.58 11.18 4.82 8.42 1.2 8C4.82 7.58 7.58 4.82 8 1.2Z"/></svg>',
+    claude:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.35" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M8 1.6V5.5M8 10.5V14.4M1.6 8H5.5M10.5 8H14.4' +
+      'M10.1 6.8L13.5 4.8M5.9 9.2L2.5 11.2M9.2 5.9L11.2 2.5M6.8 10.1L4.8 13.5' +
+      'M6.8 5.9L4.8 2.5M9.2 10.1L11.2 13.5M5.9 6.8L2.5 4.8M10.1 9.2L13.5 11.2"/></svg>',
+    openai:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9' +
+      'A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097' +
+      ' 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24' +
+      'a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073z' +
+      'M13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681' +
+      'v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494z' +
+      'M3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0' +
+      'l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646z' +
+      'M2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355' +
+      '-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872z' +
+      'm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791' +
+      'a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667z' +
+      'm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897' +
+      'a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66z' +
+      'm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453' +
+      'l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681z' +
+      'm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg>',
+    deepseek:
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M22.3 5.7c-.6-.1-1.7.1-2.8.8-.3-1.1-.8-2.2-1.6-2.8-.4-.3-.9-.1-.9.4' +
+      ' 0 1.2-.5 2.7-1.7 3.6-1.4-1.3-3.5-2.2-6-2.2-4.6 0-7.8 3.1-7.8 7.4 0 3.7 2.8 6.4 7.1 6.4' +
+      ' 1.6 0 3-.3 4.2-.9.8.8 1.9 1.3 3.1 1.1.4-.1.6-.6.3-.9-.6-.6-.9-1.4-.9-2.1' +
+      ' 1.4-1.3 2.3-3.1 2.5-5.3 1.8-.3 3.4-1.4 4.4-2.8.4-.5.9-1.5.8-2.1-.1-.4-.3-.5-.7-.6z' +
+      'M7.4 13.6c-.7 0-1.3-.6-1.3-1.3s.6-1.3 1.3-1.3 1.3.6 1.3 1.3-.6 1.3-1.3 1.3z' +
+      'm5.5 2.7c-1.8.8-4.2.9-6.2.1-.4-.2-.6-.6-.4-1 .2-.4.6-.5 1-.3 1.5.6 3.5.5 4.9-.1' +
+      '.4-.2.8 0 1 .4.2.3 0 .7-.3.9z"/></svg>',
+    glm:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<path d="M2.6 2.8H13.4L11.7 5.3H2.6V2.8Z"/>' +
+      '<path d="M13.4 5.3L6.1 13.2H2.6L9.9 5.3H13.4Z"/>' +
+      '<path d="M6.6 10.7H13.4V13.2H4.9L6.6 10.7Z"/></svg>',
+    hunyuan:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.75" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M12.6 5.2A5.3 5.3 0 0 0 3.4 7.4C3.3 9.2 4.9 10 6.7 9.4L9.3 8.4"/>' +
+      '<path d="M3.4 10.8A5.3 5.3 0 0 0 12.6 8.6C12.7 6.8 11.1 6 9.3 6.6L6.7 7.6"/></svg>',
+    qwen:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.45" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M8 1.6L13.5 4.8V11.2L8 14.4L2.5 11.2V4.8L8 1.6Z"/>' +
+      '<path d="M8 4.4L11.1 6.2V9.8L8 11.6L4.9 9.8V6.2L8 4.4Z"/>' +
+      '<path d="M10.4 10.4L13.6 13.4" stroke-linecap="round"/></svg>',
+    kimi:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<rect x="3" y="2.6" width="2.2" height="10.8" rx="0.9"/>' +
+      '<path d="M6.1 8L10.7 2.8H13.3L8.5 8L13.4 13.4H10.7L6.1 8Z"/>' +
+      '<circle cx="12.6" cy="3.2" r="1.25"/></svg>',
+    minimax:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<rect x="2" y="6.2" width="1.8" height="5.6" rx="0.9"/>' +
+      '<rect x="4.6" y="3.2" width="1.8" height="9.6" rx="0.9"/>' +
+      '<rect x="7.1" y="5.4" width="1.8" height="7.4" rx="0.9"/>' +
+      '<rect x="9.6" y="3.2" width="1.8" height="9.6" rx="0.9"/>' +
+      '<rect x="12.2" y="6.2" width="1.8" height="5.6" rx="0.9"/></svg>',
+    grok:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M12.4 5.4A5.1 5.1 0 1 0 13.1 8H8.6"/>' +
+      '<path d="M4.2 12.6L13.2 2.8"/></svg>',
+    llama:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4.8 11.4C2.8 11.4 1.8 9.9 1.8 8C1.8 6.1 2.9 4.6 4.7 4.6C6.4 4.6 7.5 6.4 8 8' +
+      'C8.5 9.6 9.6 11.4 11.3 11.4C13.1 11.4 14.2 9.9 14.2 8C14.2 6.1 13.1 4.6 11.3 4.6' +
+      'C9.6 4.6 8.5 6.4 8 8C7.5 9.6 6.4 11.4 4.8 11.4Z"/></svg>',
+    mistral:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<rect x="2" y="3" width="2.4" height="2.4"/><rect x="11.6" y="3" width="2.4" height="2.4"/>' +
+      '<rect x="2" y="5.6" width="4.8" height="2.4"/><rect x="9.2" y="5.6" width="4.8" height="2.4"/>' +
+      '<rect x="2" y="8.2" width="12" height="2.4"/>' +
+      '<rect x="2" y="10.8" width="2.4" height="2.4"/>' +
+      '<rect x="6.8" y="10.8" width="2.4" height="2.4"/>' +
+      '<rect x="11.6" y="10.8" width="2.4" height="2.4"/></svg>',
+    doubao:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">' +
+      '<circle cx="8" cy="4.2" r="2.2"/><circle cx="8" cy="11.8" r="2.2"/>' +
+      '<circle cx="4.2" cy="8" r="2.2"/><circle cx="11.8" cy="8" r="2.2"/></svg>',
+    inherit:
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.4" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="4.8" stroke-dasharray="2.4 2.1"/></svg>',
+  };
+
+  function modelFamilyFor(targetId, modelId, modelLabel) {
+    const rawId = String(modelId || '').toLowerCase();
+    if (!rawId || rawId === 'inherit') return 'inherit';
+    const text = `${rawId} ${String(modelLabel || '').toLowerCase()}`;
+    if (/(claude|anthropic|opus|sonnet|haiku|fable)/u.test(text)) return 'claude';
+    if (/(gemini|orchestrator|gemma)/u.test(text)) return 'gemini';
+    if (/(deepseek|(?:^|[/\-_\s])ds[_.-]?(?:v|r|\d))/u.test(text)) return 'deepseek';
+    if (/(zglm|chatglm|zhipu|(?:^|[/\-_\s])glm\b|glm[_.0-9-])/u.test(text)) return 'glm';
+    if (/(hunyuan|(?:^|[/\-_\s])hy\d)/u.test(text)) return 'hunyuan';
+    if (/(gpt|openai|chatgpt|codex|(?:^|[/\-_\s])o[1-9](?:$|[.\s-]))/u.test(text)) return 'openai';
+    if (/(qwen|qwq)/u.test(text)) return 'qwen';
+    if (/(kimi|moonshot)/u.test(text)) return 'kimi';
+    if (/(minimax|abab)/u.test(text)) return 'minimax';
+    if (/(grok|(?:^|[/\-_\s])xai\b)/u.test(text)) return 'grok';
+    if (/(llama|meta-llama)/u.test(text)) return 'llama';
+    if (/(mistral|codestral|devstral|mixtral)/u.test(text)) return 'mistral';
+    if (/(doubao|bytedance|(?:^|[/\-_\s])seed[_.0-9-])/u.test(text)) return 'doubao';
+    if (targetId === 'claude') return 'claude';
+    if (targetId === 'codex') return 'openai';
+    if (targetId === 'dsh') return 'deepseek';
+    return 'gemini';
+  }
+
   function createDisclosureEl(open, size) {
     const px = size === 'sm' ? 14 : 16;
     const span = el('span', 'cospan-disclosure');
     span.dataset.open = String(Boolean(open));
     span.dataset.size = size || 'md';
     span.setAttribute('aria-hidden', 'true');
-    const main = open ? '#F6912E' : 'var(--cospan-muted)';
-    const dot = open ? '#F6912E' : 'var(--cospan-border-strong)';
     span.appendChild(
       svgNode(
         `<svg width="${px}" height="${px}" viewBox="0 0 16 16" shape-rendering="crispEdges">` +
-          `<rect x="2" y="7" width="2" height="2" fill="${dot}"/>` +
-          `<g fill="${main}">` +
+          '<rect class="cospan-disclosure-dot" x="2" y="7" width="2" height="2"/>' +
+          '<g fill="currentColor">' +
           '<rect x="6" y="3" width="2" height="10"/><rect x="8" y="5" width="2" height="6"/>' +
           '<rect x="10" y="6" width="2" height="4"/><rect x="12" y="7" width="2" height="2"/>' +
           '</g></svg>'
@@ -567,7 +698,7 @@ const CospanBoard = (function () {
   function formatEffortLabel(effort) {
     const raw = String(effort || '').trim();
     if (!raw) return '';
-    if (raw.toLowerCase() === 'xhigh') return 'XHigh';
+    if (raw.toLowerCase() === 'xhigh') return 'Extra High';
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   }
 
@@ -585,9 +716,13 @@ const CospanBoard = (function () {
   function formatWorkspaceLabel(raw) {
     const s = String(raw || '').trim();
     if (!s) return 'Active workspace';
-    const parts = s.replace(/\/+$/, '').split('/').filter(Boolean);
+    const sep = s.includes('\\') && !s.includes('/') ? '\\' : '/';
+    const parts = s
+      .replace(/[/\\]+$/u, '')
+      .split(/[/\\]/u)
+      .filter(Boolean);
     if (parts.length <= 2) return s;
-    return `…/${parts.slice(-2).join('/')}`;
+    return `…${sep}${parts.slice(-2).join(sep)}`;
   }
 
   function formatActivityItem(act) {
@@ -817,11 +952,17 @@ const CospanBoard = (function () {
     capActions.appendChild(langBtn);
     capHeader.append(capToggle, capActions);
 
+    const capCollapse = el('div', 'cospan-collapse');
+    capCollapse.dataset.open = String(state.capExpanded);
+    capCollapse.setAttribute('aria-hidden', String(!state.capExpanded));
+    const capCollapseInner = el('div', 'cospan-collapse-inner');
     const capBody = el('div', 'cospan-cap-body');
     const capGrid = el('div', 'cospan-cap-grid');
     const capHintRow = el('div', 'cospan-cap-hint');
     capBody.append(capGrid, capHintRow);
-    capCard.append(capHeader, capBody);
+    capCollapseInner.appendChild(capBody);
+    capCollapse.appendChild(capCollapseInner);
+    capCard.append(capHeader, capCollapse);
 
     // CUJ 2: Delegated Tasks Section
     const section = el('div', 'cospan-section');
@@ -899,9 +1040,12 @@ const CospanBoard = (function () {
     capToggle.addEventListener('click', () => {
       state.capExpanded = !state.capExpanded;
       if (!state.capExpanded && state.openMenuKey) {
+        clearMenuTimers();
+        effortDragging = false;
         state.openMenuKey = null;
         openMenuSource = null;
-        removePopover();
+        renderedMenuKey = null;
+        removePopover(true);
         syncModelMenuListeners();
       }
       try {
@@ -1375,7 +1519,7 @@ const CospanBoard = (function () {
       rec.summary.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
 
       if (rec.getChev().dataset.open !== String(isExpanded)) {
-        rec.setChev(createDisclosureEl(isExpanded, 'sm'));
+        rec.getChev().dataset.open = String(isExpanded);
       }
 
       const targetId = job.target || 'agy';
@@ -1480,6 +1624,7 @@ const CospanBoard = (function () {
     let modelToggle = null;
     let modelChevron = null;
     let modelTitle = null;
+    let modelCollapse = null;
     let modelBody = null;
     let modelNotice = null;
     let lastModelsSig = '';
@@ -1488,9 +1633,68 @@ const CospanBoard = (function () {
     let openTriggerEl = null;
     let openPopoverEl = null;
     let openMenuSource = null;
+    let renderedMenuKey = null;
+    let openMenuOpenedAt = 0;
+    let hoverOpenTimer = null;
+    let hoverCloseTimer = null;
+    let hoverSuppressUntil = 0;
+    let effortDragging = false;
     let menuListenersAttached = false;
+    const exitingPopovers = new Set();
     const confirmedModelDefaults = new Map();
     const modelSaveSeq = new Map();
+
+    function canAnimateDom() {
+      return Boolean(
+        typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function'
+      );
+    }
+
+    function removeNodeSafe(node) {
+      if (!node) return;
+      if (typeof node.remove === 'function') node.remove();
+      else if (node.parentNode && typeof node.parentNode.removeChild === 'function') {
+        node.parentNode.removeChild(node);
+      }
+    }
+
+    function flushExitingPopovers() {
+      for (const entry of exitingPopovers) {
+        clearTimeout(entry.timer);
+        removeNodeSafe(entry.node);
+      }
+      exitingPopovers.clear();
+    }
+
+    function cancelHoverOpen() {
+      if (hoverOpenTimer) {
+        clearTimeout(hoverOpenTimer);
+        hoverOpenTimer = null;
+      }
+    }
+
+    function cancelHoverClose() {
+      if (hoverCloseTimer) {
+        clearTimeout(hoverCloseTimer);
+        hoverCloseTimer = null;
+      }
+    }
+
+    function clearMenuTimers() {
+      cancelHoverOpen();
+      cancelHoverClose();
+    }
+
+    function scheduleHoverClose() {
+      cancelHoverClose();
+      if (state.destroyed || !state.openMenuKey || effortDragging) return;
+      if (openMenuSource !== 'hover') return;
+      hoverCloseTimer = setTimeout(() => {
+        hoverCloseTimer = null;
+        if (state.destroyed || !state.openMenuKey || effortDragging) return;
+        if (openMenuSource === 'hover') closeModelMenu(false);
+      }, HOVER_CLOSE_MS);
+    }
 
     function bumpModelsRev() {
       state.modelsRenderRev += 1;
@@ -1542,6 +1746,7 @@ const CospanBoard = (function () {
       popover.style.position = 'fixed';
       popover.style.width = `${Math.round(width)}px`;
       popover.style.left = `${Math.round(left)}px`;
+      popover.dataset.placement = flipAbove ? 'top' : 'bottom';
       if (flipAbove) {
         popover.style.top = '';
         popover.style.bottom = `${Math.round(vh - rect.top + POPOVER_GAP)}px`;
@@ -1553,23 +1758,32 @@ const CospanBoard = (function () {
       }
     }
 
-    function removePopover() {
+    function removePopover(animate) {
       if (openPopoverEl) {
-        if (typeof openPopoverEl.remove === 'function') openPopoverEl.remove();
-        else if (
-          openPopoverEl.parentNode &&
-          typeof openPopoverEl.parentNode.removeChild === 'function'
-        ) {
-          openPopoverEl.parentNode.removeChild(openPopoverEl);
-        }
+        const node = openPopoverEl;
         openPopoverEl = null;
+        if (animate && node.dataset && node.dataset.portal === 'true' && canAnimateDom()) {
+          node.dataset.state = 'closing';
+          const entry = { node, timer: null };
+          entry.timer = setTimeout(() => {
+            exitingPopovers.delete(entry);
+            removeNodeSafe(node);
+          }, POPOVER_EXIT_MS);
+          exitingPopovers.add(entry);
+        } else {
+          removeNodeSafe(node);
+        }
       }
       openTriggerEl = null;
     }
 
     function openModelMenu(menuKey, source, focusSpec) {
+      clearMenuTimers();
+      flushExitingPopovers();
+      effortDragging = false;
       state.openMenuKey = menuKey;
       openMenuSource = source;
+      openMenuOpenedAt = Date.now();
       if (focusSpec) pendingModelFocus = focusSpec;
       syncModelMenuListeners();
       bumpModelsRev();
@@ -1577,15 +1791,19 @@ const CospanBoard = (function () {
     }
 
     function closeModelMenu(restoreFocus) {
+      clearMenuTimers();
+      effortDragging = false;
+      hoverSuppressUntil = Date.now() + HOVER_SUPPRESS_MS;
       const prevKey = state.openMenuKey;
+      renderedMenuKey = null;
       if (!prevKey) {
-        removePopover();
+        removePopover(false);
         syncModelMenuListeners();
         return;
       }
       state.openMenuKey = null;
       openMenuSource = null;
-      removePopover();
+      removePopover(true);
       syncModelMenuListeners();
       if (restoreFocus) pendingModelFocus = { kind: 'trigger', key: prevKey };
       bumpModelsRev();
@@ -1617,8 +1835,49 @@ const CospanBoard = (function () {
       closeModelMenu(false);
     }
 
+    function onModelMenuPointerMove(ev) {
+      if (state.destroyed || !state.openMenuKey || effortDragging) return;
+      if (openMenuSource !== 'hover') return;
+      const target = ev && ev.target;
+      const insideTrigger =
+        openTriggerEl &&
+        target &&
+        typeof openTriggerEl.contains === 'function' &&
+        openTriggerEl.contains(target);
+      const insidePopover =
+        openPopoverEl &&
+        target &&
+        typeof openPopoverEl.contains === 'function' &&
+        openPopoverEl.contains(target);
+      if (insideTrigger || insidePopover) {
+        cancelHoverClose();
+      } else if (!hoverCloseTimer) {
+        scheduleHoverClose();
+      }
+    }
+
+    function onModelMenuWindowBlur() {
+      if (state.destroyed || !state.openMenuKey || effortDragging) return;
+      closeModelMenu(false);
+    }
+
     function onModelMenuReposition() {
       if (state.destroyed || !state.openMenuKey || !openPopoverEl || !openTriggerEl) return;
+      if (
+        typeof scrollEl.getBoundingClientRect === 'function' &&
+        typeof openTriggerEl.getBoundingClientRect === 'function'
+      ) {
+        const scRect = scrollEl.getBoundingClientRect();
+        const trRect = openTriggerEl.getBoundingClientRect();
+        if (
+          Number.isFinite(scRect.height) &&
+          scRect.height > 0 &&
+          (trRect.bottom < scRect.top || trRect.top > scRect.bottom)
+        ) {
+          closeModelMenu(false);
+          return;
+        }
+      }
       if (openPopoverEl.dataset.portal === 'true') {
         positionPopover(openPopoverEl, openTriggerEl);
       }
@@ -1629,26 +1888,42 @@ const CospanBoard = (function () {
       const shouldAttach = Boolean(state.openMenuKey && !state.destroyed);
       if (shouldAttach && !menuListenersAttached) {
         if (typeof document.addEventListener === 'function') {
-          document.addEventListener('keydown', onModelMenuKeyDown);
-          document.addEventListener('pointerdown', onModelMenuPointerDown);
+          document.addEventListener('keydown', onModelMenuKeyDown, true);
+          document.addEventListener('pointerdown', onModelMenuPointerDown, true);
+          document.addEventListener('pointermove', onModelMenuPointerMove, { passive: true });
+          if (
+            document.documentElement &&
+            typeof document.documentElement.addEventListener === 'function'
+          ) {
+            document.documentElement.addEventListener('mouseleave', scheduleHoverClose);
+          }
           if (typeof scrollEl.addEventListener === 'function') {
             scrollEl.addEventListener('scroll', onModelMenuReposition);
           }
           if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('resize', onModelMenuReposition);
+            window.addEventListener('blur', onModelMenuWindowBlur);
           }
           menuListenersAttached = true;
         }
       } else if (!shouldAttach && menuListenersAttached) {
         if (typeof document.removeEventListener === 'function') {
-          document.removeEventListener('keydown', onModelMenuKeyDown);
-          document.removeEventListener('pointerdown', onModelMenuPointerDown);
+          document.removeEventListener('keydown', onModelMenuKeyDown, true);
+          document.removeEventListener('pointerdown', onModelMenuPointerDown, true);
+          document.removeEventListener('pointermove', onModelMenuPointerMove);
+        }
+        if (
+          document.documentElement &&
+          typeof document.documentElement.removeEventListener === 'function'
+        ) {
+          document.documentElement.removeEventListener('mouseleave', scheduleHoverClose);
         }
         if (typeof scrollEl.removeEventListener === 'function') {
           scrollEl.removeEventListener('scroll', onModelMenuReposition);
         }
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
           window.removeEventListener('resize', onModelMenuReposition);
+          window.removeEventListener('blur', onModelMenuWindowBlur);
         }
         menuListenersAttached = false;
       }
@@ -1678,18 +1953,26 @@ const CospanBoard = (function () {
       modelTitle = el('span', 'cospan-model-title');
       modelToggle.append(modelChevron, modelTitle);
       header.appendChild(modelToggle);
+      modelCollapse = el('div', 'cospan-collapse');
+      modelCollapse.dataset.open = 'false';
+      modelCollapse.setAttribute('aria-hidden', 'true');
+      const modelCollapseInner = el('div', 'cospan-collapse-inner');
       modelBody = el('div', 'cospan-model-body');
-      modelBody.hidden = true;
+      modelCollapseInner.appendChild(modelBody);
+      modelCollapse.appendChild(modelCollapseInner);
       modelNotice = el('div', 'cospan-model-notice');
       modelNotice.hidden = true;
-      modelSection.append(header, modelBody, modelNotice);
+      modelSection.append(header, modelCollapse, modelNotice);
       capBody.appendChild(modelSection);
       modelToggle.addEventListener('click', () => {
         state.modelsExpanded = !state.modelsExpanded;
         if (!state.modelsExpanded && state.openMenuKey) {
+          clearMenuTimers();
+          effortDragging = false;
           state.openMenuKey = null;
           openMenuSource = null;
-          removePopover();
+          renderedMenuKey = null;
+          removePopover(true);
           syncModelMenuListeners();
         }
         if (state.modelsExpanded && !state.models && !state.modelsLoading) {
@@ -1784,6 +2067,7 @@ const CospanBoard = (function () {
       targetId,
       choices,
       effectiveModel,
+      effortMeta,
       menuKey,
       listboxId,
       ariaLabel,
@@ -1794,9 +2078,13 @@ const CospanBoard = (function () {
       listbox.setAttribute('role', 'listbox');
       listbox.setAttribute('aria-label', ariaLabel);
 
+      let selectedEffortEl = null;
       const optionEls = [];
       choices.forEach((choice, idx) => {
         const isSelected = choice.value === effectiveModel;
+        const family = choice.isInherit
+          ? 'inherit'
+          : modelFamilyFor(targetId, choice.value, choice.primaryLabel);
         const opt = el('button', 'cospan-model-option');
         opt.type = 'button';
         opt.setAttribute('role', 'option');
@@ -1805,25 +2093,26 @@ const CospanBoard = (function () {
         opt.title = choice.fullTitle;
 
         const iconBox = el('span', 'cospan-model-option-icon');
+        iconBox.dataset.family = family;
         iconBox.setAttribute('aria-hidden', 'true');
-        if (!choice.isInherit && TARGET_PIXEL_SVGS[targetId]) {
-          iconBox.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
-        } else {
-          iconBox.dataset.inherit = 'true';
-          iconBox.appendChild(el('span', 'cospan-model-option-dot'));
-        }
+        iconBox.appendChild(svgNode(MODEL_FAMILY_SVGS[family] || MODEL_FAMILY_SVGS.gemini));
         opt.appendChild(iconBox);
 
-        const textWrap = el('span', 'cospan-model-option-text');
-        textWrap.appendChild(el('span', 'cospan-model-option-main', choice.primaryLabel));
-        textWrap.appendChild(
-          el(
+        const lineWrap = el('span', 'cospan-model-option-line');
+        lineWrap.appendChild(el('span', 'cospan-model-option-main', choice.primaryLabel));
+        if (choice.isInherit) {
+          lineWrap.appendChild(el('span', 'cospan-model-option-sub', choice.secondaryLabel));
+        } else if (isSelected && effortMeta && effortMeta.hasEfforts) {
+          const effortSpan = el(
             'span',
-            choice.isInherit ? 'cospan-model-option-id' : 'cospan-model-option-id cospan-mono',
-            choice.secondaryLabel
-          )
-        );
-        opt.appendChild(textWrap);
+            'cospan-model-option-effort',
+            effortMeta.isEffortInherit ? '' : formatEffortLabel(effortMeta.effectiveEffort)
+          );
+          effortSpan.dataset.inherit = String(effortMeta.isEffortInherit);
+          lineWrap.appendChild(effortSpan);
+          selectedEffortEl = effortSpan;
+        }
+        opt.appendChild(lineWrap);
 
         if (isSelected) {
           const check = el('span', 'cospan-model-option-check');
@@ -1873,7 +2162,7 @@ const CospanBoard = (function () {
         deferredFocusEl = optionEls[targetIdx] || null;
       }
 
-      return listbox;
+      return { listbox, selectedEffortEl };
     }
 
     function buildEffortControl(
@@ -1883,7 +2172,8 @@ const CospanBoard = (function () {
       kindLabel,
       efforts,
       currentEffort,
-      triggerEffortEl
+      triggerEffortEl,
+      selectedEffortEl
     ) {
       const isAsk = kind === 'ask';
       const effortKey = `${targetId}:${kind}`;
@@ -1918,7 +2208,9 @@ const CospanBoard = (function () {
       chip.setAttribute('aria-pressed', String(isInherit));
       chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
 
-      head.append(labelEl, valueEl, chip);
+      const headRight = el('span', 'cospan-effort-head-right');
+      headRight.append(chip, valueEl);
+      head.append(labelEl, headRight);
 
       const track = el('div', 'cospan-effort-track');
       track.dataset.inherit = String(isInherit);
@@ -1927,12 +2219,18 @@ const CospanBoard = (function () {
       rail.setAttribute('aria-hidden', 'true');
       const fill = el('div', 'cospan-effort-fill');
       rail.appendChild(fill);
+      const tickEls = [];
       if (efforts.length > 1) {
         const ticks = el('div', 'cospan-effort-ticks');
         for (let i = 0; i < efforts.length; i += 1) {
           const tick = el('span', 'cospan-effort-tick');
           const tickRatio = effortFillRatio(i, efforts.length, false);
-          setStyleProp(tick, 'left', `calc(10px + ${tickRatio} * (100% - 20px))`);
+          setStyleProp(
+            tick,
+            'left',
+            `calc(${EFFORT_RAIL_HALF}px + ${tickRatio} * (100% - ${EFFORT_RAIL_H}px))`
+          );
+          tickEls.push(tick);
           ticks.appendChild(tick);
         }
         rail.appendChild(ticks);
@@ -1970,16 +2268,23 @@ const CospanBoard = (function () {
         track.dataset.apex = String(isApex);
         applyEffortRatio(ratio);
         slider.dataset.inherit = String(inheritState);
-        slider.title = inheritState ? tr.inheritLabel : level;
+        slider.title = inheritState ? tr.inheritLabel : display;
         slider.setAttribute('aria-valuenow', String(idx));
         slider.setAttribute('aria-valuetext', inheritState ? tr.inheritLabel : level);
         chip.dataset.active = String(inheritState);
         chip.setAttribute('aria-pressed', String(inheritState));
         valueEl.textContent = display;
         valueEl.dataset.inherit = String(inheritState);
+        for (let i = 0; i < tickEls.length; i += 1) {
+          tickEls[i].dataset.filled = String(!inheritState && i <= idx);
+        }
         if (triggerEffortEl) {
           triggerEffortEl.textContent = display;
           triggerEffortEl.dataset.inherit = String(inheritState);
+        }
+        if (selectedEffortEl) {
+          selectedEffortEl.textContent = inheritState ? '' : display;
+          selectedEffortEl.dataset.inherit = String(inheritState);
         }
       };
 
@@ -2019,9 +2324,9 @@ const CospanBoard = (function () {
       const previewDrag = (ev) => {
         if (!dragging || typeof track.getBoundingClientRect !== 'function') return;
         const rect = track.getBoundingClientRect();
-        const span = rect.width - 20;
+        const span = rect.width - EFFORT_RAIL_H;
         if (!(span > 0)) return;
-        const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left - 10) / span));
+        const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left - EFFORT_RAIL_HALF) / span));
         syncEffortVisual(Math.round(ratio * maxIdx), false);
         applyEffortRatio(ratio);
       };
@@ -2045,6 +2350,8 @@ const CospanBoard = (function () {
       // would swallow the click that picks the first level.
       slider.addEventListener('pointerdown', (ev) => {
         dragging = true;
+        effortDragging = true;
+        cancelHoverClose();
         track.dataset.dragging = 'true';
         pendingInheritPick = slider.dataset.inherit === 'true';
         previewDrag(ev);
@@ -2052,13 +2359,33 @@ const CospanBoard = (function () {
       slider.addEventListener('pointermove', previewDrag);
       slider.addEventListener('pointercancel', () => {
         dragging = false;
+        effortDragging = false;
         track.dataset.dragging = 'false';
       });
-      slider.addEventListener('pointerup', () => {
+      slider.addEventListener('pointerup', (ev) => {
         dragging = false;
+        effortDragging = false;
         track.dataset.dragging = 'false';
         const { idx, level } = readSliderLevel();
         syncEffortVisual(idx, false);
+        if (
+          openMenuSource === 'hover' &&
+          openPopoverEl &&
+          typeof openPopoverEl.getBoundingClientRect === 'function' &&
+          ev &&
+          Number.isFinite(ev.clientX) &&
+          Number.isFinite(ev.clientY)
+        ) {
+          const popRect = openPopoverEl.getBoundingClientRect();
+          if (
+            ev.clientX < popRect.left ||
+            ev.clientX > popRect.right ||
+            ev.clientY < popRect.top ||
+            ev.clientY > popRect.bottom
+          ) {
+            scheduleHoverClose();
+          }
+        }
         if (!pendingInheritPick) return;
         pendingInheritPick = false;
         pendingModelFocus = { kind: 'effort-slider', key: effortKey };
@@ -2144,12 +2471,14 @@ const CospanBoard = (function () {
       trigger.setAttribute('aria-expanded', String(isOpen));
       trigger.setAttribute('aria-controls', listboxId);
 
-      if (TARGET_PIXEL_SVGS[targetId]) {
-        const iconSpan = el('span', 'cospan-model-select-icon');
-        iconSpan.setAttribute('aria-hidden', 'true');
-        iconSpan.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
-        trigger.appendChild(iconSpan);
-      }
+      const chosenFamily = isSelected
+        ? modelFamilyFor(targetId, effectiveModel, chosen.shortLabel)
+        : 'inherit';
+      const iconSpan = el('span', 'cospan-model-select-icon');
+      iconSpan.dataset.family = chosenFamily;
+      iconSpan.setAttribute('aria-hidden', 'true');
+      iconSpan.appendChild(svgNode(MODEL_FAMILY_SVGS[chosenFamily] || MODEL_FAMILY_SVGS.gemini));
+      trigger.appendChild(iconSpan);
 
       const valueLabel = el('span', 'cospan-model-select-label', chosen.shortLabel);
       trigger.appendChild(valueLabel);
@@ -2165,14 +2494,42 @@ const CospanBoard = (function () {
         trigger.appendChild(triggerEffortEl);
       }
 
+      const caretEl = el('span', 'cospan-model-select-caret');
+      caretEl.setAttribute('aria-hidden', 'true');
+      caretEl.appendChild(svgNode(CHEVRON_DOWN_SVG));
+      trigger.appendChild(caretEl);
+
       trigger.addEventListener('mouseenter', () => {
-        if (state.destroyed || state.openMenuKey === menuKey) return;
-        openModelMenu(menuKey, 'hover', null);
+        if (state.destroyed) return;
+        if (state.openMenuKey === menuKey) {
+          cancelHoverClose();
+          return;
+        }
+        if (Date.now() < hoverSuppressUntil) return;
+        cancelHoverOpen();
+        cancelHoverClose();
+        if (state.openMenuKey) {
+          openModelMenu(menuKey, 'hover', null);
+        } else {
+          hoverOpenTimer = setTimeout(() => {
+            hoverOpenTimer = null;
+            if (state.destroyed || state.openMenuKey === menuKey) return;
+            if (Date.now() < hoverSuppressUntil) return;
+            openModelMenu(menuKey, 'hover', null);
+          }, HOVER_OPEN_MS);
+        }
+      });
+
+      trigger.addEventListener('mouseleave', () => {
+        cancelHoverOpen();
+        if (state.openMenuKey === menuKey) scheduleHoverClose();
       });
 
       trigger.addEventListener('click', () => {
+        cancelHoverOpen();
+        cancelHoverClose();
         if (state.openMenuKey === menuKey) {
-          if (openMenuSource === 'hover') {
+          if (openMenuSource === 'hover' && Date.now() - openMenuOpenedAt < HOVER_PIN_CLICK_MS) {
             openMenuSource = 'click';
             return;
           }
@@ -2223,31 +2580,24 @@ const CospanBoard = (function () {
           '';
         if (explicitTheme) popover.dataset.cospanTheme = explicitTheme;
 
-        if (hasEfforts) {
-          popover.appendChild(
-            buildEffortControl(
-              tr,
-              targetId,
-              kind,
-              kindLabel,
-              efforts,
-              currentEffort,
-              triggerEffortEl
-            )
-          );
-        }
+        popover.appendChild(el('div', 'cospan-model-menu-title', tr.modelsMenuTitle));
 
-        const listbox = buildModelListbox(
+        const { listbox, selectedEffortEl } = buildModelListbox(
           targetId,
           choices,
           effectiveModel,
+          { hasEfforts, effectiveEffort, isEffortInherit, tr },
           menuKey,
           listboxId,
           `${targetId} ${kindLabel}`,
           (nextValue) => {
+            clearMenuTimers();
+            effortDragging = false;
+            hoverSuppressUntil = Date.now() + HOVER_SUPPRESS_MS;
             state.openMenuKey = null;
             openMenuSource = null;
-            removePopover();
+            renderedMenuKey = null;
+            removePopover(true);
             syncModelMenuListeners();
             pendingModelFocus = { kind: 'trigger', key: menuKey };
             if (nextValue !== effectiveModel) {
@@ -2259,6 +2609,28 @@ const CospanBoard = (function () {
           }
         );
         popover.appendChild(listbox);
+
+        if (hasEfforts) {
+          popover.appendChild(
+            buildEffortControl(
+              tr,
+              targetId,
+              kind,
+              kindLabel,
+              efforts,
+              currentEffort,
+              triggerEffortEl,
+              selectedEffortEl
+            )
+          );
+        }
+
+        popover.addEventListener('mouseenter', () => {
+          cancelHoverClose();
+        });
+        popover.addEventListener('mouseleave', () => {
+          scheduleHoverClose();
+        });
 
         if (canPortalPopover(trigger)) {
           popover.dataset.portal = 'true';
@@ -2297,21 +2669,24 @@ const CospanBoard = (function () {
       lastModelsSig = sig;
 
       modelTitle.textContent = tr.modelsTitle;
-      const nextChev = createDisclosureEl(state.modelsExpanded, 'sm');
-      modelChevron.replaceWith(nextChev);
-      modelChevron = nextChev;
+      modelChevron.dataset.open = String(state.modelsExpanded);
       modelToggle.setAttribute('aria-expanded', String(state.modelsExpanded));
       modelToggle.title = tr.modelsHint;
-      modelBody.hidden = !state.modelsExpanded;
+      modelCollapse.dataset.open = String(state.modelsExpanded);
+      modelCollapse.setAttribute('aria-hidden', String(!state.modelsExpanded));
       modelNotice.textContent = state.modelsNotice || '';
       modelNotice.dataset.tone = state.modelsNoticeTone || 'ok';
       modelNotice.dataset.seq = String(state.lastSavedSeq);
       modelNotice.hidden = !state.modelsExpanded || !state.modelsNotice;
 
-      removePopover();
+      const animateOpen = Boolean(
+        state.openMenuKey && state.openMenuKey !== renderedMenuKey && canAnimateDom()
+      );
+      removePopover(false);
       deferredFocusEl = null;
 
       if (!state.modelsExpanded) {
+        renderedMenuKey = null;
         if (state.openMenuKey) {
           state.openMenuKey = null;
           openMenuSource = null;
@@ -2350,6 +2725,7 @@ const CospanBoard = (function () {
         const head = el('div', 'cospan-model-head');
         const headTop = el('div', 'cospan-model-head-top');
         const anchor = el('span', 'cospan-model-anchor');
+        if (info.source) anchor.title = `${targetId} · ${info.source}`;
         if (TARGET_PIXEL_SVGS[targetId]) {
           const icon = el('span', 'cospan-model-icon');
           icon.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
@@ -2363,11 +2739,6 @@ const CospanBoard = (function () {
           const savedBadge = el('span', 'cospan-model-saved-badge', tr.modelSaved);
           savedBadge.dataset.seq = String(state.lastSavedSeq);
           headMeta.appendChild(savedBadge);
-        }
-        if (info.source) {
-          const sourceEl = el('span', 'cospan-model-source cospan-mono', info.source);
-          sourceEl.title = info.source;
-          headMeta.appendChild(sourceEl);
         }
         if (headMeta.children.length) headTop.appendChild(headMeta);
         head.appendChild(headTop);
@@ -2402,9 +2773,27 @@ const CospanBoard = (function () {
       if (state.openMenuKey && !openPopoverEl) {
         state.openMenuKey = null;
         openMenuSource = null;
+        renderedMenuKey = null;
         syncModelMenuListeners();
-      } else if (openPopoverEl && openTriggerEl && openPopoverEl.dataset.portal === 'true') {
-        positionPopover(openPopoverEl, openTriggerEl);
+      } else if (openPopoverEl) {
+        if (openTriggerEl && openPopoverEl.dataset.portal === 'true') {
+          positionPopover(openPopoverEl, openTriggerEl);
+        }
+        const activePop = openPopoverEl;
+        if (animateOpen) {
+          activePop.dataset.state = 'entering';
+          void activePop.offsetWidth;
+          window.requestAnimationFrame(() => {
+            if (!state.destroyed && openPopoverEl === activePop) {
+              activePop.dataset.state = 'open';
+            }
+          });
+        } else {
+          activePop.dataset.state = 'open';
+        }
+        renderedMenuKey = state.openMenuKey;
+      } else {
+        renderedMenuKey = null;
       }
       if (deferredFocusEl) {
         focusSafe(deferredFocusEl);
@@ -2425,7 +2814,8 @@ const CospanBoard = (function () {
       capSub.textContent = tr.capSub;
       zhOpt.dataset.active = String(state.lang === 'zh');
       enOpt.dataset.active = String(state.lang === 'en');
-      capBody.hidden = !state.capExpanded;
+      capCollapse.dataset.open = String(state.capExpanded);
+      capCollapse.setAttribute('aria-hidden', String(!state.capExpanded));
 
       if (state.capExpanded) {
         const nextCapGridSig = JSON.stringify([
@@ -2759,9 +3149,13 @@ const CospanBoard = (function () {
       },
       destroy() {
         state.destroyed = true;
+        clearMenuTimers();
+        flushExitingPopovers();
+        effortDragging = false;
         state.openMenuKey = null;
         openMenuSource = null;
-        removePopover();
+        renderedMenuKey = null;
+        removePopover(false);
         syncModelMenuListeners();
         stopTimers();
         if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
