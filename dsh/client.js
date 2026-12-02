@@ -1792,11 +1792,19 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
 .cospan-effort-rail {
   width: 100%;
-  height: 6px;
-  border-radius: 999px;
+  height: 12px;
+  border-radius: 2px;
   background: var(--cospan-border-strong);
   overflow: hidden;
   pointer-events: none;
+  -webkit-mask-image:
+    repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px),
+    repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 5px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px),
+    repeating-linear-gradient(180deg, #000 0 3px, transparent 3px 5px);
+  mask-composite: intersect;
 }
 
 .cospan-effort-fill {
@@ -1861,15 +1869,6 @@ body[data-ds-dark-theme] .cospan-model-popover,
   border-color: var(--cospan-orange);
   box-shadow: 0 0 0 2px var(--cospan-orange-ring);
   opacity: 1;
-}
-
-.cospan-effort-scale {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 9px;
-  line-height: 1.2;
-  color: var(--cospan-muted);
 }
 
 /* Model list inside popover */
@@ -2141,8 +2140,6 @@ body[data-ds-dark-theme] .cospan-model-popover,
           inheritSub: '跟随 cospan 默认',
           effortDefaultChip: '默认',
           effortLabel: '推理等级',
-          effortFaster: '更快',
-          effortStronger: '更强',
           modelSaved: '已保存',
           modelSaveFailed: '保存失败',
         },
@@ -2194,8 +2191,6 @@ body[data-ds-dark-theme] .cospan-model-popover,
           inheritSub: 'Use cospan default',
           effortDefaultChip: 'Default',
           effortLabel: 'Reasoning level',
-          effortFaster: 'Faster',
-          effortStronger: 'Stronger',
           modelSaved: 'Saved',
           modelSaveFailed: 'Save failed',
         },
@@ -4057,13 +4052,6 @@ body[data-ds-dark-theme] .cospan-model-popover,
           syncEffortVisual(activeIdx, isInherit);
           track.append(rail, slider, thumb);
 
-          const scale = el('div', 'cospan-effort-scale');
-          scale.setAttribute('aria-hidden', 'true');
-          scale.append(
-            el('span', 'cospan-effort-scale-min', tr.effortFaster),
-            el('span', 'cospan-effort-scale-max', tr.effortStronger)
-          );
-
           const readSliderLevel = () => {
             const raw = Number(slider.value);
             const idx = Math.min(Math.max(0, Number.isFinite(raw) ? raw : 0), maxIdx);
@@ -4119,7 +4107,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
             void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
           });
 
-          effortBox.append(head, track, scale);
+          effortBox.append(head, track);
 
           if (pendingModelFocus && pendingModelFocus.key === effortKey) {
             if (pendingModelFocus.kind === 'effort-chip') deferredFocusEl = chip;

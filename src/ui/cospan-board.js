@@ -59,8 +59,6 @@ const CospanBoard = (function () {
       inheritSub: '跟随 cospan 默认',
       effortDefaultChip: '默认',
       effortLabel: '推理等级',
-      effortFaster: '更快',
-      effortStronger: '更强',
       modelSaved: '已保存',
       modelSaveFailed: '保存失败',
     },
@@ -112,8 +110,6 @@ const CospanBoard = (function () {
       inheritSub: 'Use cospan default',
       effortDefaultChip: 'Default',
       effortLabel: 'Reasoning level',
-      effortFaster: 'Faster',
-      effortStronger: 'Stronger',
       modelSaved: 'Saved',
       modelSaveFailed: 'Save failed',
     },
@@ -1975,13 +1971,6 @@ const CospanBoard = (function () {
       syncEffortVisual(activeIdx, isInherit);
       track.append(rail, slider, thumb);
 
-      const scale = el('div', 'cospan-effort-scale');
-      scale.setAttribute('aria-hidden', 'true');
-      scale.append(
-        el('span', 'cospan-effort-scale-min', tr.effortFaster),
-        el('span', 'cospan-effort-scale-max', tr.effortStronger)
-      );
-
       const readSliderLevel = () => {
         const raw = Number(slider.value);
         const idx = Math.min(Math.max(0, Number.isFinite(raw) ? raw : 0), maxIdx);
@@ -2037,7 +2026,7 @@ const CospanBoard = (function () {
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
       });
 
-      effortBox.append(head, track, scale);
+      effortBox.append(head, track);
 
       if (pendingModelFocus && pendingModelFocus.key === effortKey) {
         if (pendingModelFocus.kind === 'effort-chip') deferredFocusEl = chip;
