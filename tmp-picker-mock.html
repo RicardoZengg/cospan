@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="src/ui/cospan-board.css">
+<style>body{margin:0;background:#f6f7f9;padding:20px;font-family:-apple-system,'Microsoft YaHei',sans-serif}
+.sidebar{width:320px}</style></head><body><div class="sidebar">
+<div class="cospan-select-wrap is-model" data-selected="true" data-open="true">
+  <button class="cospan-model-select" data-selected="true" aria-expanded="true">
+    <span class="cospan-model-select-icon"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" fill="#4d6bfe"/><rect x="9" y="1" width="6" height="6" fill="#8fa8ff"/><rect x="1" y="9" width="6" height="6" fill="#8fa8ff"/><rect x="9" y="9" width="6" height="6" fill="#4d6bfe"/></svg></span>
+    <span class="cospan-model-select-label">Deepseek-V4.1-Flash</span>
+    <span class="cospan-model-select-effort">Max</span>
+  </button>
+</div>
+<div class="cospan-model-popover" data-portal="false" style="position:static;margin-top:6px;width:320px">
+  <div class="cospan-effort-select">
+    <div class="cospan-effort-head">
+      <span class="cospan-effort-label">推理等级</span>
+      <div class="cospan-effort-meta"><button class="cospan-effort-chip">默认</button><span class="cospan-effort-value">Max</span></div>
+    </div>
+    <div class="cospan-effort-track" style="--cospan-effort-ratio:1;--cospan-effort-pct:100%">
+      <div class="cospan-effort-rail"><div class="cospan-effort-fill"></div></div>
+      <input class="cospan-effort-slider" type="range" min="0" max="4" value="4">
+      <span class="cospan-effort-thumb"></span>
+    </div>
+    <div class="cospan-effort-scale"><span class="cospan-effort-scale-min">更快</span><span class="cospan-effort-scale-max">更强</span></div>
+  </div>
+  <div class="cospan-model-listbox" role="listbox">
+    <button class="cospan-model-option" role="option" aria-selected="false"><span class="cospan-model-option-icon" data-inherit="true"><span class="cospan-model-option-dot"></span></span><span class="cospan-model-option-text"><span class="cospan-model-option-main">默认</span><span class="cospan-model-option-id">跟随 cospan 默认</span></span></button>
+    <button class="cospan-model-option" role="option" aria-selected="true"><span class="cospan-model-option-icon"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" fill="#4d6bfe"/><rect x="9" y="1" width="6" height="6" fill="#8fa8ff"/><rect x="1" y="9" width="6" height="6" fill="#8fa8ff"/><rect x="9" y="9" width="6" height="6" fill="#4d6bfe"/></svg></span><span class="cospan-model-option-text"><span class="cospan-model-option-main">Deepseek-V4.1-Flash</span><span class="cospan-model-option-id cospan-mono">deepseek-v4.1-flash</span></span><span class="cospan-model-option-check"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.7 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <button class="cospan-model-option" role="option" aria-selected="false"><span class="cospan-model-option-icon"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" fill="#4d6bfe"/><rect x="9" y="1" width="6" height="6" fill="#8fa8ff"/><rect x="1" y="9" width="6" height="6" fill="#8fa8ff"/><rect x="9" y="9" width="6" height="6" fill="#4d6bfe"/></svg></span><span class="cospan-model-option-text"><span class="cospan-model-option-main">Deepseek-V4-Pro</span><span class="cospan-model-option-id cospan-mono">deepseek-v4-pro</span></span></button>
+  </div>
+</div></div></body></html>
