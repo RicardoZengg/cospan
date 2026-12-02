@@ -1932,7 +1932,7 @@ const CospanBoard = (function () {
         for (let i = 0; i < efforts.length; i += 1) {
           const tick = el('span', 'cospan-effort-tick');
           const tickRatio = effortFillRatio(i, efforts.length, false);
-          setStyleProp(tick, 'left', `calc(7.5px + ${tickRatio} * (100% - 15px))`);
+          setStyleProp(tick, 'left', `calc(10px + ${tickRatio} * (100% - 20px))`);
           ticks.appendChild(tick);
         }
         rail.appendChild(ticks);
@@ -1951,24 +1951,28 @@ const CospanBoard = (function () {
       const thumb = el('span', 'cospan-effort-thumb');
       thumb.setAttribute('aria-hidden', 'true');
 
+      const applyEffortRatio = (ratio) => {
+        const pct = `${Number((ratio * 100).toFixed(2))}%`;
+        setStyleProp(track, '--cospan-effort-ratio', String(ratio));
+        setStyleProp(track, '--cospan-effort-pct', pct);
+        setStyleProp(slider, '--cospan-effort-pct', pct);
+      };
+
       const syncEffortVisual = (idx, inheritState) => {
         const level = efforts[idx];
         const ratio = effortFillRatio(idx, efforts.length, inheritState);
         const isApex = !inheritState && efforts.length > 1 && idx === efforts.length - 1;
-        const pct = `${Number((ratio * 100).toFixed(2))}%`;
         const display = inheritState ? tr.effortDefaultChip : formatEffortLabel(level);
         effortBox.dataset.inherit = String(inheritState);
         effortBox.dataset.selected = String(!inheritState);
         effortBox.dataset.apex = String(isApex);
         track.dataset.inherit = String(inheritState);
         track.dataset.apex = String(isApex);
-        setStyleProp(track, '--cospan-effort-ratio', String(ratio));
-        setStyleProp(track, '--cospan-effort-pct', pct);
+        applyEffortRatio(ratio);
         slider.dataset.inherit = String(inheritState);
         slider.title = inheritState ? tr.inheritLabel : level;
         slider.setAttribute('aria-valuenow', String(idx));
         slider.setAttribute('aria-valuetext', inheritState ? tr.inheritLabel : level);
-        setStyleProp(slider, '--cospan-effort-pct', pct);
         chip.dataset.active = String(inheritState);
         chip.setAttribute('aria-pressed', String(inheritState));
         valueEl.textContent = display;
@@ -2009,7 +2013,21 @@ const CospanBoard = (function () {
       });
       chip.addEventListener('keydown', onEscape);
 
+      let dragging = false;
+
+      // Follow the pointer pixel by pixel while the range only knows whole levels; the release snaps.
+      const previewDrag = (ev) => {
+        if (!dragging || typeof track.getBoundingClientRect !== 'function') return;
+        const rect = track.getBoundingClientRect();
+        const span = rect.width - 20;
+        if (!(span > 0)) return;
+        const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left - 10) / span));
+        syncEffortVisual(Math.round(ratio * maxIdx), false);
+        applyEffortRatio(ratio);
+      };
+
       slider.addEventListener('input', () => {
+        if (dragging) return;
         const { idx } = readSliderLevel();
         syncEffortVisual(idx, false);
       });
@@ -2025,14 +2043,24 @@ const CospanBoard = (function () {
 
       // A native range fires nothing when the value does not move, so an inherit slider parked at 0
       // would swallow the click that picks the first level.
-      slider.addEventListener('pointerdown', () => {
+      slider.addEventListener('pointerdown', (ev) => {
+        dragging = true;
+        track.dataset.dragging = 'true';
         pendingInheritPick = slider.dataset.inherit === 'true';
+        previewDrag(ev);
+      });
+      slider.addEventListener('pointermove', previewDrag);
+      slider.addEventListener('pointercancel', () => {
+        dragging = false;
+        track.dataset.dragging = 'false';
       });
       slider.addEventListener('pointerup', () => {
+        dragging = false;
+        track.dataset.dragging = 'false';
+        const { idx, level } = readSliderLevel();
+        syncEffortVisual(idx, false);
         if (!pendingInheritPick) return;
         pendingInheritPick = false;
-        if (slider.dataset.inherit !== 'true') return;
-        const { level } = readSliderLevel();
         pendingModelFocus = { kind: 'effort-slider', key: effortKey };
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
       });

@@ -1357,6 +1357,8 @@ body[data-ds-dark-theme] .cospan-model-popover,
   .cospan-model-option,
   .cospan-effort-chip,
   .cospan-effort-fill,
+  .cospan-effort-fill::before,
+  .cospan-effort-fill::after,
   .cospan-effort-thumb,
   .cospan-model-saved-badge,
   .cospan-model-notice {
@@ -1802,6 +1804,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 }
 
 .cospan-effort-track {
+  --cospan-effort-knob: 20px;
   position: relative;
   width: 100%;
   height: 28px;
@@ -1812,27 +1815,110 @@ body[data-ds-dark-theme] .cospan-model-popover,
 .cospan-effort-rail {
   position: relative;
   width: 100%;
-  height: 24px;
-  border-radius: 8px;
+  height: 22px;
+  border-radius: 11px;
   background: var(--cospan-effort-rail);
-  box-shadow: inset 0 0 0 1px rgba(31, 35, 40, 0.07);
+  box-shadow:
+    inset 0 1px 2px rgba(20, 12, 40, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(31, 35, 40, 0.06);
   overflow: hidden;
   pointer-events: none;
 }
 
 .cospan-effort-fill {
+  position: relative;
   height: 100%;
-  width: calc(7.5px + var(--cospan-effort-ratio, 0) * (100% - 15px));
-  border-radius: 8px 0 0 8px;
-  background: linear-gradient(90deg, #7cc0f5 0%, #2f7fe0 100%);
+  width: calc(
+    var(--cospan-effort-knob, 18px) / 2 + var(--cospan-effort-ratio, 0) *
+      (100% - var(--cospan-effort-knob, 18px))
+  );
+  border-radius: 11px 0 0 11px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.12) 38%,
+      rgba(26, 8, 52, 0.16) 64%,
+      rgba(26, 8, 52, 0.34) 100%
+    ),
+    linear-gradient(90deg, #5b21b6 0%, #7c3aed 32%, #a855f7 66%, #d8b4fe 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 2px 8px -3px rgba(124, 58, 237, 0.6);
   transition:
     width 0.12s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.12s ease,
     background 0.16s ease;
 }
 
+.cospan-effort-fill::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -45%;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  transform: skewX(-16deg);
+  animation: cospan-effort-sheen 3.4s ease-in-out infinite;
+}
+
+.cospan-effort-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 11% 32%, rgba(255, 255, 255, 0.95), transparent 62%),
+    radial-gradient(1px 1px at 23% 70%, rgba(255, 255, 255, 0.78), transparent 62%),
+    radial-gradient(1.4px 1.4px at 36% 26%, rgba(255, 255, 255, 0.88), transparent 62%),
+    radial-gradient(1px 1px at 47% 64%, rgba(255, 255, 255, 0.7), transparent 62%),
+    radial-gradient(1.8px 1.8px at 58% 36%, rgba(255, 255, 255, 0.92), transparent 62%),
+    radial-gradient(1px 1px at 67% 72%, rgba(255, 255, 255, 0.62), transparent 62%),
+    radial-gradient(1.3px 1.3px at 78% 42%, rgba(255, 255, 255, 0.86), transparent 62%),
+    radial-gradient(1px 1px at 88% 66%, rgba(255, 255, 255, 0.68), transparent 62%);
+  animation: cospan-effort-glint 2.8s ease-in-out infinite;
+}
+
 .cospan-effort-track[data-apex='true'] .cospan-effort-fill {
-  background: linear-gradient(90deg, #5aa4ee 4%, #2f7fe0 54%, #1f66c4 100%);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.74) 0%,
+      rgba(255, 255, 255, 0.14) 36%,
+      rgba(22, 6, 46, 0.2) 64%,
+      rgba(22, 6, 46, 0.4) 100%
+    ),
+    linear-gradient(90deg, #4c1d95 0%, #7c3aed 30%, #a855f7 64%, #ede9fe 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 0 14px -2px rgba(168, 85, 247, 0.75);
+}
+
+.cospan-effort-track[data-dragging='true'] .cospan-effort-fill,
+.cospan-effort-track[data-dragging='true'] .cospan-effort-thumb {
+  transition: none;
+}
+
+@keyframes cospan-effort-sheen {
+  0% {
+    left: -45%;
+  }
+  55%,
+  100% {
+    left: 115%;
+  }
+}
+
+@keyframes cospan-effort-glint {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-fill {
@@ -1876,44 +1962,51 @@ body[data-ds-dark-theme] .cospan-model-popover,
 .cospan-effort-thumb {
   position: absolute;
   top: 50%;
-  left: calc(var(--cospan-effort-ratio, 0) * (100% - 15px));
-  width: 15px;
-  height: 28px;
+  left: calc(var(--cospan-effort-ratio, 0) * (100% - var(--cospan-effort-knob, 18px)));
+  width: var(--cospan-effort-knob, 18px);
+  height: var(--cospan-effort-knob, 18px);
   transform: translateY(-50%);
-  border-radius: 5px;
-  background: var(--cospan-effort-knob-bg);
-  box-shadow: var(--cospan-effort-knob-shadow);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f8f6fc 58%, #e6e1f0 100%);
+  box-shadow:
+    0 1px 3px rgba(20, 20, 19, 0.34),
+    0 0 0 1px rgba(20, 20, 19, 0.06),
+    0 0 0 3px rgba(255, 255, 255, 0.65);
   pointer-events: none;
   z-index: 1;
   transition:
     left 0.12s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.12s ease,
-    background-color 0.16s ease,
+    background 0.16s ease,
     box-shadow 0.16s ease,
     opacity 0.14s ease;
 }
 
 .cospan-effort-track[data-apex='true'] .cospan-effort-thumb {
-  background: color-mix(in srgb, var(--cospan-blue) 22%, var(--cospan-effort-knob-bg));
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f4e9ff 58%, #d8b4fe 100%);
   box-shadow:
-    0 0 10px rgba(106, 155, 204, 0.62),
-    0 0 0 1px rgba(106, 155, 204, 0.38);
+    0 1px 3px rgba(20, 20, 19, 0.3),
+    0 0 0 1px rgba(124, 58, 237, 0.42),
+    0 0 0 3px rgba(255, 255, 255, 0.6),
+    0 0 14px rgba(139, 92, 246, 0.8);
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-thumb {
-  background: var(--cospan-effort-knob-muted);
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f2f2f5 62%, #e2e2e8 100%);
   box-shadow:
-    0 1px 2px rgba(20, 20, 19, 0.16),
-    0 0 0 1px var(--cospan-border-strong);
+    0 1px 2px rgba(20, 20, 19, 0.18),
+    0 0 0 1px var(--cospan-border-strong),
+    0 0 0 3px rgba(255, 255, 255, 0.5);
 }
 
-.cospan-effort-slider:hover ~ .cospan-effort-thumb {
-  transform: translateY(-50%) scale(1.04);
-  background: var(--cospan-effort-knob-bg);
+.cospan-effort-slider:hover ~ .cospan-effort-thumb,
+.cospan-effort-track[data-dragging='true'] .cospan-effort-thumb {
+  transform: translateY(-50%) scale(1.06);
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f8f6fc 58%, #e6e1f0 100%);
 }
 
 .cospan-effort-track[data-apex='true'] .cospan-effort-slider:hover ~ .cospan-effort-thumb {
-  background: color-mix(in srgb, var(--cospan-blue) 22%, var(--cospan-effort-knob-bg));
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f4e9ff 58%, #d8b4fe 100%);
 }
 
 .cospan-effort-slider:focus-visible ~ .cospan-effort-thumb {
@@ -4062,7 +4155,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
             for (let i = 0; i < efforts.length; i += 1) {
               const tick = el('span', 'cospan-effort-tick');
               const tickRatio = effortFillRatio(i, efforts.length, false);
-              setStyleProp(tick, 'left', `calc(7.5px + ${tickRatio} * (100% - 15px))`);
+              setStyleProp(tick, 'left', `calc(10px + ${tickRatio} * (100% - 20px))`);
               ticks.appendChild(tick);
             }
             rail.appendChild(ticks);
@@ -4081,24 +4174,28 @@ body[data-ds-dark-theme] .cospan-model-popover,
           const thumb = el('span', 'cospan-effort-thumb');
           thumb.setAttribute('aria-hidden', 'true');
 
+          const applyEffortRatio = (ratio) => {
+            const pct = `${Number((ratio * 100).toFixed(2))}%`;
+            setStyleProp(track, '--cospan-effort-ratio', String(ratio));
+            setStyleProp(track, '--cospan-effort-pct', pct);
+            setStyleProp(slider, '--cospan-effort-pct', pct);
+          };
+
           const syncEffortVisual = (idx, inheritState) => {
             const level = efforts[idx];
             const ratio = effortFillRatio(idx, efforts.length, inheritState);
             const isApex = !inheritState && efforts.length > 1 && idx === efforts.length - 1;
-            const pct = `${Number((ratio * 100).toFixed(2))}%`;
             const display = inheritState ? tr.effortDefaultChip : formatEffortLabel(level);
             effortBox.dataset.inherit = String(inheritState);
             effortBox.dataset.selected = String(!inheritState);
             effortBox.dataset.apex = String(isApex);
             track.dataset.inherit = String(inheritState);
             track.dataset.apex = String(isApex);
-            setStyleProp(track, '--cospan-effort-ratio', String(ratio));
-            setStyleProp(track, '--cospan-effort-pct', pct);
+            applyEffortRatio(ratio);
             slider.dataset.inherit = String(inheritState);
             slider.title = inheritState ? tr.inheritLabel : level;
             slider.setAttribute('aria-valuenow', String(idx));
             slider.setAttribute('aria-valuetext', inheritState ? tr.inheritLabel : level);
-            setStyleProp(slider, '--cospan-effort-pct', pct);
             chip.dataset.active = String(inheritState);
             chip.setAttribute('aria-pressed', String(inheritState));
             valueEl.textContent = display;
@@ -4139,7 +4236,21 @@ body[data-ds-dark-theme] .cospan-model-popover,
           });
           chip.addEventListener('keydown', onEscape);
 
+          let dragging = false;
+
+          // Follow the pointer pixel by pixel while the range only knows whole levels; the release snaps.
+          const previewDrag = (ev) => {
+            if (!dragging || typeof track.getBoundingClientRect !== 'function') return;
+            const rect = track.getBoundingClientRect();
+            const span = rect.width - 20;
+            if (!(span > 0)) return;
+            const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left - 10) / span));
+            syncEffortVisual(Math.round(ratio * maxIdx), false);
+            applyEffortRatio(ratio);
+          };
+
           slider.addEventListener('input', () => {
+            if (dragging) return;
             const { idx } = readSliderLevel();
             syncEffortVisual(idx, false);
           });
@@ -4155,14 +4266,24 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
           // A native range fires nothing when the value does not move, so an inherit slider parked at 0
           // would swallow the click that picks the first level.
-          slider.addEventListener('pointerdown', () => {
+          slider.addEventListener('pointerdown', (ev) => {
+            dragging = true;
+            track.dataset.dragging = 'true';
             pendingInheritPick = slider.dataset.inherit === 'true';
+            previewDrag(ev);
+          });
+          slider.addEventListener('pointermove', previewDrag);
+          slider.addEventListener('pointercancel', () => {
+            dragging = false;
+            track.dataset.dragging = 'false';
           });
           slider.addEventListener('pointerup', () => {
+            dragging = false;
+            track.dataset.dragging = 'false';
+            const { idx, level } = readSliderLevel();
+            syncEffortVisual(idx, false);
             if (!pendingInheritPick) return;
             pendingInheritPick = false;
-            if (slider.dataset.inherit !== 'true') return;
-            const { level } = readSliderLevel();
             pendingModelFocus = { kind: 'effort-slider', key: effortKey };
             void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
           });
