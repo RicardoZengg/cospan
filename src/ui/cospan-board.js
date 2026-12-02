@@ -6,6 +6,7 @@ const CospanBoard = (function () {
   const LANG_STORAGE_KEY = 'cospan-board-lang';
   const CAP_STORAGE_KEY = 'cospan-board-cap-open';
   const MODEL_ORDER = ['agy', 'codex', 'dsh', 'claude'];
+  const EFFORT_SEGMENTS_PER_LEVEL = 5;
 
   const I18N = {
     zh: {
@@ -53,7 +54,11 @@ const CospanBoard = (function () {
       sendLabel: '发送',
       askLabel: '提问',
       inheritLabel: '继承默认',
+      inheritSub: '跟随 cospan 默认',
       effortDefaultChip: '默认',
+      effortLabel: '推理等级',
+      effortFaster: '更快',
+      effortStronger: '更强',
       modelSaved: '已保存',
       modelSaveFailed: '保存失败',
     },
@@ -102,7 +107,11 @@ const CospanBoard = (function () {
       sendLabel: 'Send',
       askLabel: 'Ask',
       inheritLabel: 'Inherit',
+      inheritSub: 'Use cospan default',
       effortDefaultChip: 'Default',
+      effortLabel: 'Reasoning level',
+      effortFaster: 'Faster',
+      effortStronger: 'Stronger',
       modelSaved: 'Saved',
       modelSaveFailed: 'Save failed',
     },
@@ -557,8 +566,9 @@ const CospanBoard = (function () {
 
   function effortFillPercent(idx, count, isInherit) {
     if (isInherit || count <= 0) return '0%';
-    if (count === 1) return '100%';
-    return `${Math.round((idx / (count - 1)) * 100)}%`;
+    const clamped = Math.min(Math.max(0, idx), count - 1);
+    const pct = ((clamped + 1) / count) * 100;
+    return `${Number(pct.toFixed(2))}%`;
   }
 
   function formatPickerModelLabel(model) {
@@ -1683,7 +1693,15 @@ const CospanBoard = (function () {
       renderModels();
     }
 
-    function buildModelListbox(choices, effectiveModel, menuKey, listboxId, ariaLabel, onSelect) {
+    function buildModelListbox(
+      targetId,
+      choices,
+      effectiveModel,
+      menuKey,
+      listboxId,
+      ariaLabel,
+      onSelect
+    ) {
       const listbox = el('div', 'cospan-model-listbox');
       listbox.id = listboxId;
       listbox.setAttribute('role', 'listbox');
@@ -1699,11 +1717,25 @@ const CospanBoard = (function () {
         opt.dataset.value = choice.value;
         opt.title = choice.fullTitle;
 
-        const textWrap = el('span', 'cospan-model-option-text');
-        textWrap.appendChild(el('span', 'cospan-model-option-main', choice.shortLabel));
-        if (choice.value !== 'inherit' && choice.value !== choice.shortLabel) {
-          textWrap.appendChild(el('span', 'cospan-model-option-id cospan-mono', choice.value));
+        const iconBox = el('span', 'cospan-model-option-icon');
+        iconBox.setAttribute('aria-hidden', 'true');
+        if (!choice.isInherit && TARGET_PIXEL_SVGS[targetId]) {
+          iconBox.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
+        } else {
+          iconBox.dataset.inherit = 'true';
+          iconBox.appendChild(el('span', 'cospan-model-option-dot'));
         }
+        opt.appendChild(iconBox);
+
+        const textWrap = el('span', 'cospan-model-option-text');
+        textWrap.appendChild(el('span', 'cospan-model-option-main', choice.primaryLabel));
+        textWrap.appendChild(
+          el(
+            'span',
+            choice.isInherit ? 'cospan-model-option-id' : 'cospan-model-option-id cospan-mono',
+            choice.secondaryLabel
+          )
+        );
         opt.appendChild(textWrap);
 
         if (isSelected) {
@@ -1776,6 +1808,11 @@ const CospanBoard = (function () {
 
       const activeIdx = isInherit ? 0 : Math.max(0, efforts.indexOf(effectiveEffort));
       const maxIdx = Math.max(0, efforts.length - 1);
+      const totalSegments = efforts.length * EFFORT_SEGMENTS_PER_LEVEL;
+
+      const head = el('div', 'cospan-effort-head');
+      const labelEl = el('span', 'cospan-effort-label', tr.effortLabel);
+      const meta = el('div', 'cospan-effort-meta');
 
       const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
       chip.type = 'button';
@@ -1784,32 +1821,75 @@ const CospanBoard = (function () {
       chip.setAttribute('aria-pressed', String(isInherit));
       chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
 
+      const valueEl = el(
+        'span',
+        'cospan-effort-value cospan-mono',
+        isInherit ? tr.effortDefaultChip : effectiveEffort
+      );
+      valueEl.dataset.inherit = String(isInherit);
+      valueEl.setAttribute('aria-hidden', 'true');
+
+      meta.append(chip, valueEl);
+      head.append(labelEl, meta);
+
+      const track = el('div', 'cospan-effort-track');
+      track.dataset.inherit = String(isInherit);
+
+      const segmentsEl = el('div', 'cospan-effort-segments');
+      segmentsEl.setAttribute('aria-hidden', 'true');
+      const segments = [];
+      for (let i = 0; i < totalSegments; i += 1) {
+        const seg = el('span', 'cospan-effort-seg');
+        const pos = totalSegments > 1 ? i / (totalSegments - 1) : 1;
+        setStyleProp(seg, '--cospan-seg-pos', String(Number(pos.toFixed(3))));
+        segments.push(seg);
+        segmentsEl.appendChild(seg);
+      }
+
       const slider = el('input', 'cospan-effort-slider');
       slider.type = 'range';
       slider.min = '0';
       slider.max = String(maxIdx);
       slider.step = '1';
       slider.value = String(activeIdx);
-      slider.dataset.inherit = String(isInherit);
-      slider.title = isInherit ? tr.inheritLabel : effectiveEffort;
       slider.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
       slider.setAttribute('aria-valuemin', '0');
       slider.setAttribute('aria-valuemax', String(maxIdx));
-      slider.setAttribute('aria-valuenow', String(activeIdx));
-      slider.setAttribute('aria-valuetext', isInherit ? tr.inheritLabel : effectiveEffort);
-      setStyleProp(
-        slider,
-        '--cospan-effort-pct',
-        effortFillPercent(activeIdx, efforts.length, isInherit)
-      );
 
-      const valueEl = el(
-        'span',
-        'cospan-effort-value cospan-mono',
-        isInherit ? '—' : effectiveEffort
+      const thumb = el('span', 'cospan-effort-thumb');
+      thumb.setAttribute('aria-hidden', 'true');
+
+      const syncEffortVisual = (idx, inheritState) => {
+        const level = efforts[idx];
+        const pct = effortFillPercent(idx, efforts.length, inheritState);
+        const filledCount = inheritState ? 0 : (idx + 1) * EFFORT_SEGMENTS_PER_LEVEL;
+        effortBox.dataset.inherit = String(inheritState);
+        effortBox.dataset.selected = String(!inheritState);
+        track.dataset.inherit = String(inheritState);
+        setStyleProp(track, '--cospan-effort-pct', pct);
+        slider.dataset.inherit = String(inheritState);
+        slider.title = inheritState ? tr.inheritLabel : level;
+        slider.setAttribute('aria-valuenow', String(idx));
+        slider.setAttribute('aria-valuetext', inheritState ? tr.inheritLabel : level);
+        setStyleProp(slider, '--cospan-effort-pct', pct);
+        chip.dataset.active = String(inheritState);
+        chip.setAttribute('aria-pressed', String(inheritState));
+        valueEl.textContent = inheritState ? tr.effortDefaultChip : level;
+        valueEl.dataset.inherit = String(inheritState);
+        for (let i = 0; i < segments.length; i += 1) {
+          segments[i].dataset.filled = String(i < filledCount);
+        }
+      };
+
+      syncEffortVisual(activeIdx, isInherit);
+      track.append(segmentsEl, slider, thumb);
+
+      const scale = el('div', 'cospan-effort-scale');
+      scale.setAttribute('aria-hidden', 'true');
+      scale.append(
+        el('span', 'cospan-effort-scale-min', tr.effortFaster),
+        el('span', 'cospan-effort-scale-max', tr.effortStronger)
       );
-      valueEl.dataset.inherit = String(isInherit);
-      valueEl.setAttribute('aria-hidden', 'true');
 
       const readSliderLevel = () => {
         const raw = Number(slider.value);
@@ -1830,18 +1910,8 @@ const CospanBoard = (function () {
       });
 
       slider.addEventListener('input', () => {
-        const { idx, level } = readSliderLevel();
-        slider.dataset.inherit = 'false';
-        slider.title = level;
-        slider.setAttribute('aria-valuenow', String(idx));
-        slider.setAttribute('aria-valuetext', level);
-        setStyleProp(slider, '--cospan-effort-pct', effortFillPercent(idx, efforts.length, false));
-        effortBox.dataset.inherit = 'false';
-        effortBox.dataset.selected = 'true';
-        chip.dataset.active = 'false';
-        chip.setAttribute('aria-pressed', 'false');
-        valueEl.textContent = level;
-        valueEl.dataset.inherit = 'false';
+        const { idx } = readSliderLevel();
+        syncEffortVisual(idx, false);
       });
 
       slider.addEventListener('change', () => {
@@ -1866,7 +1936,7 @@ const CospanBoard = (function () {
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
       });
 
-      effortBox.append(chip, slider, valueEl);
+      effortBox.append(head, track, scale);
 
       if (pendingModelFocus && pendingModelFocus.key === effortKey) {
         if (pendingModelFocus.kind === 'effort-chip') focusSafe(chip);
@@ -1887,17 +1957,27 @@ const CospanBoard = (function () {
       const choices = [
         {
           value: 'inherit',
+          isInherit: true,
           shortLabel: tr.inheritLabel,
-          fullTitle: tr.inheritLabel,
+          primaryLabel: tr.effortDefaultChip,
+          secondaryLabel: tr.inheritSub,
+          fullTitle: `${tr.effortDefaultChip} · ${tr.inheritSub}`,
           efforts: [],
         },
         ...models.map((model) => {
           const shortLabel = formatPickerModelLabel(model);
+          const secondaryLabel =
+            model.label && model.label !== model.id && model.label !== shortLabel
+              ? `${model.id} · ${model.label}`
+              : model.id;
           const fullTitle =
             model.label && model.label !== model.id ? `${model.id} · ${model.label}` : model.id;
           return {
             value: model.id,
+            isInherit: false,
             shortLabel,
+            primaryLabel: shortLabel,
+            secondaryLabel,
             fullTitle,
             efforts: model.efforts || [],
           };
@@ -1987,11 +2067,12 @@ const CospanBoard = (function () {
 
       line.dataset.open = String(isOpen);
       line.dataset.hasEfforts = String((chosen.efforts || []).length > 0);
-      line.append(modelWrap, effortBox);
+      line.appendChild(modelWrap);
 
       if (isOpen) {
         openModelLineEl = line;
         const listbox = buildModelListbox(
+          targetId,
           choices,
           effectiveModel,
           menuKey,
@@ -2012,6 +2093,8 @@ const CospanBoard = (function () {
         );
         line.appendChild(listbox);
       }
+
+      line.appendChild(effortBox);
 
       return line;
     }

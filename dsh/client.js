@@ -1557,7 +1557,7 @@ body[data-ds-dark-theme] .cospan-board,
 .cospan-model-lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   width: 100%;
 }
@@ -1677,29 +1677,28 @@ body[data-ds-dark-theme] .cospan-board,
   width: 100%;
   margin-top: 2px;
   padding: 4px;
-  border-radius: 7px;
+  border-radius: 8px;
   border: 1px solid var(--cospan-border-strong);
   background: var(--cospan-surface-elevated);
   box-shadow: var(--cospan-qa-sheet-shadow);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 184px;
+  max-height: 240px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .cospan-model-option {
   width: 100%;
-  padding: 4px 7px;
+  padding: 5px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
   color: var(--cospan-ink);
   text-align: left;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   cursor: pointer;
   transition:
@@ -1713,12 +1712,41 @@ body[data-ds-dark-theme] .cospan-board,
 
 .cospan-model-option[aria-selected='true'] {
   background: var(--cospan-blue-tint);
-  color: var(--cospan-blue-ink);
 }
 
 .cospan-model-option:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--cospan-orange-ring);
+}
+
+.cospan-model-option-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cospan-model-option-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.cospan-model-option-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cospan-muted);
+  opacity: 0.7;
+}
+
+.cospan-model-option[aria-selected='true'] .cospan-model-option-dot {
+  background: var(--cospan-blue);
+  opacity: 1;
 }
 
 .cospan-model-option-text {
@@ -1730,53 +1758,87 @@ body[data-ds-dark-theme] .cospan-board,
 }
 
 .cospan-model-option-main {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 15px;
+  color: var(--cospan-ink);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .cospan-model-option-id {
   font-size: 10px;
-  line-height: 1.25;
+  line-height: 13px;
   color: var(--cospan-muted);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .cospan-model-option[aria-selected='true'] .cospan-model-option-id {
-  color: var(--cospan-blue-ink);
+  color: var(--cospan-secondary);
 }
 
 .cospan-model-option-check {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cospan-blue-ink);
-}
-
-/* Effort compact default chip + range slider */
-.cospan-effort-select {
-  flex: 0 0 auto;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  color: var(--cospan-blue);
+}
+
+/* Effort pixel-stepped reasoning level bar */
+.cospan-effort-select {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 6px 8px 5px;
+  border-radius: 7px;
+  border: 1px solid var(--cospan-border);
+  background: var(--cospan-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cospan-effort-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
+  min-height: 18px;
+  min-width: 0;
+}
+
+.cospan-effort-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cospan-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cospan-effort-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
   min-width: 0;
 }
 
 .cospan-effort-chip {
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 5px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
   border: 1px solid var(--cospan-border);
   background: transparent;
   color: var(--cospan-muted);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 16px;
   white-space: nowrap;
   flex: none;
   cursor: pointer;
@@ -1793,7 +1855,7 @@ body[data-ds-dark-theme] .cospan-board,
 }
 
 .cospan-effort-chip[aria-pressed='true'] {
-  background: var(--cospan-surface);
+  background: var(--cospan-surface-subtle);
   border-color: var(--cospan-border-strong);
   color: var(--cospan-ink);
 }
@@ -1803,140 +1865,119 @@ body[data-ds-dark-theme] .cospan-board,
   box-shadow: 0 0 0 2px var(--cospan-orange-ring);
 }
 
-.cospan-effort-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 116px;
-  height: 20px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  flex: none;
-}
-
-.cospan-effort-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--cospan-blue) 0%,
-    var(--cospan-blue) var(--cospan-effort-pct, 0%),
-    var(--cospan-border-strong) var(--cospan-effort-pct, 0%),
-    var(--cospan-border-strong) 100%
-  );
-}
-
-.cospan-effort-slider[data-inherit='true']::-webkit-slider-runnable-track {
-  background: var(--cospan-border);
-}
-
-.cospan-effort-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--cospan-blue);
-  box-shadow: var(--cospan-qa-sheet-shadow);
-  transition:
-    transform 0.12s ease,
-    background 0.12s ease,
-    opacity 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.cospan-effort-slider[data-inherit='true']::-webkit-slider-thumb {
-  background: var(--cospan-muted);
-  opacity: 0.55;
-}
-
-.cospan-effort-slider:hover::-webkit-slider-thumb {
-  background: var(--cospan-blue-ink);
-  transform: scale(1.1);
-}
-
-.cospan-effort-slider[data-inherit='true']:hover::-webkit-slider-thumb {
-  background: var(--cospan-secondary);
-  opacity: 0.9;
-}
-
-.cospan-effort-slider::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  border: 0;
-  background: linear-gradient(
-    to right,
-    var(--cospan-blue) 0%,
-    var(--cospan-blue) var(--cospan-effort-pct, 0%),
-    var(--cospan-border-strong) var(--cospan-effort-pct, 0%),
-    var(--cospan-border-strong) 100%
-  );
-}
-
-.cospan-effort-slider[data-inherit='true']::-moz-range-track {
-  background: var(--cospan-border);
-}
-
-.cospan-effort-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--cospan-blue);
-  box-shadow: var(--cospan-qa-sheet-shadow);
-  transition:
-    transform 0.12s ease,
-    background 0.12s ease,
-    opacity 0.12s ease,
-    box-shadow 0.12s ease;
-}
-
-.cospan-effort-slider[data-inherit='true']::-moz-range-thumb {
-  background: var(--cospan-muted);
-  opacity: 0.55;
-}
-
-.cospan-effort-slider:hover::-moz-range-thumb {
-  background: var(--cospan-blue-ink);
-  transform: scale(1.1);
-}
-
-.cospan-effort-slider[data-inherit='true']:hover::-moz-range-thumb {
-  background: var(--cospan-secondary);
-  opacity: 0.9;
-}
-
-.cospan-effort-slider:focus-visible {
-  outline: none;
-}
-
-.cospan-effort-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--cospan-orange-ring);
-}
-
-.cospan-effort-slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px var(--cospan-orange-ring);
-}
-
 .cospan-effort-value {
-  width: 46px;
   flex: none;
   font-size: 10.5px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--cospan-blue-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--cospan-blue);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
+  text-align: right;
 }
 
 .cospan-effort-value[data-inherit='true'] {
   color: var(--cospan-muted);
   font-weight: 400;
+}
+
+.cospan-effort-track {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.cospan-effort-segments {
+  width: 100%;
+  height: 16px;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.cospan-effort-track[data-inherit='true'] .cospan-effort-segments {
+  opacity: 0.65;
+}
+
+.cospan-effort-seg {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--cospan-border);
+  transition:
+    background 0.1s ease,
+    opacity 0.1s ease;
+}
+
+.cospan-effort-seg[data-filled='true'] {
+  background: var(--cospan-blue);
+  opacity: calc(0.32 + 0.68 * var(--cospan-seg-pos, 1));
+}
+
+.cospan-effort-track[data-inherit='true'] .cospan-effort-seg {
+  background: var(--cospan-border);
+  opacity: 1;
+}
+
+.cospan-effort-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.cospan-effort-thumb {
+  position: absolute;
+  top: 50%;
+  left: clamp(0px, calc(var(--cospan-effort-pct, 0%) - 6px), calc(100% - 12px));
+  width: 12px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 6px;
+  background: var(--cospan-surface);
+  border: 1.5px solid var(--cospan-border-strong);
+  box-shadow: var(--cospan-qa-sheet-shadow);
+  pointer-events: none;
+  z-index: 1;
+  transition:
+    left 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.cospan-effort-track[data-inherit='true'] .cospan-effort-thumb {
+  border-color: var(--cospan-border);
+  opacity: 0.72;
+}
+
+.cospan-effort-slider:hover ~ .cospan-effort-thumb {
+  border-color: var(--cospan-blue);
+  opacity: 1;
+}
+
+.cospan-effort-slider:focus-visible ~ .cospan-effort-thumb {
+  border-color: var(--cospan-orange);
+  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
+  opacity: 1;
+}
+
+.cospan-effort-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  line-height: 1.2;
+  color: var(--cospan-muted);
 }
 
 .cospan-model-hint {
@@ -2044,6 +2085,7 @@ body[data-ds-dark-theme] .cospan-board,
       const LANG_STORAGE_KEY = 'cospan-board-lang';
       const CAP_STORAGE_KEY = 'cospan-board-cap-open';
       const MODEL_ORDER = ['agy', 'codex', 'dsh', 'claude'];
+      const EFFORT_SEGMENTS_PER_LEVEL = 5;
 
       const I18N = {
         zh: {
@@ -2091,7 +2133,11 @@ body[data-ds-dark-theme] .cospan-board,
           sendLabel: '发送',
           askLabel: '提问',
           inheritLabel: '继承默认',
+          inheritSub: '跟随 cospan 默认',
           effortDefaultChip: '默认',
+          effortLabel: '推理等级',
+          effortFaster: '更快',
+          effortStronger: '更强',
           modelSaved: '已保存',
           modelSaveFailed: '保存失败',
         },
@@ -2140,7 +2186,11 @@ body[data-ds-dark-theme] .cospan-board,
           sendLabel: 'Send',
           askLabel: 'Ask',
           inheritLabel: 'Inherit',
+          inheritSub: 'Use cospan default',
           effortDefaultChip: 'Default',
+          effortLabel: 'Reasoning level',
+          effortFaster: 'Faster',
+          effortStronger: 'Stronger',
           modelSaved: 'Saved',
           modelSaveFailed: 'Save failed',
         },
@@ -2595,8 +2645,9 @@ body[data-ds-dark-theme] .cospan-board,
 
       function effortFillPercent(idx, count, isInherit) {
         if (isInherit || count <= 0) return '0%';
-        if (count === 1) return '100%';
-        return `${Math.round((idx / (count - 1)) * 100)}%`;
+        const clamped = Math.min(Math.max(0, idx), count - 1);
+        const pct = ((clamped + 1) / count) * 100;
+        return `${Number(pct.toFixed(2))}%`;
       }
 
       function formatPickerModelLabel(model) {
@@ -3721,7 +3772,15 @@ body[data-ds-dark-theme] .cospan-board,
           renderModels();
         }
 
-        function buildModelListbox(choices, effectiveModel, menuKey, listboxId, ariaLabel, onSelect) {
+        function buildModelListbox(
+          targetId,
+          choices,
+          effectiveModel,
+          menuKey,
+          listboxId,
+          ariaLabel,
+          onSelect
+        ) {
           const listbox = el('div', 'cospan-model-listbox');
           listbox.id = listboxId;
           listbox.setAttribute('role', 'listbox');
@@ -3737,11 +3796,25 @@ body[data-ds-dark-theme] .cospan-board,
             opt.dataset.value = choice.value;
             opt.title = choice.fullTitle;
 
-            const textWrap = el('span', 'cospan-model-option-text');
-            textWrap.appendChild(el('span', 'cospan-model-option-main', choice.shortLabel));
-            if (choice.value !== 'inherit' && choice.value !== choice.shortLabel) {
-              textWrap.appendChild(el('span', 'cospan-model-option-id cospan-mono', choice.value));
+            const iconBox = el('span', 'cospan-model-option-icon');
+            iconBox.setAttribute('aria-hidden', 'true');
+            if (!choice.isInherit && TARGET_PIXEL_SVGS[targetId]) {
+              iconBox.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
+            } else {
+              iconBox.dataset.inherit = 'true';
+              iconBox.appendChild(el('span', 'cospan-model-option-dot'));
             }
+            opt.appendChild(iconBox);
+
+            const textWrap = el('span', 'cospan-model-option-text');
+            textWrap.appendChild(el('span', 'cospan-model-option-main', choice.primaryLabel));
+            textWrap.appendChild(
+              el(
+                'span',
+                choice.isInherit ? 'cospan-model-option-id' : 'cospan-model-option-id cospan-mono',
+                choice.secondaryLabel
+              )
+            );
             opt.appendChild(textWrap);
 
             if (isSelected) {
@@ -3814,6 +3887,11 @@ body[data-ds-dark-theme] .cospan-board,
 
           const activeIdx = isInherit ? 0 : Math.max(0, efforts.indexOf(effectiveEffort));
           const maxIdx = Math.max(0, efforts.length - 1);
+          const totalSegments = efforts.length * EFFORT_SEGMENTS_PER_LEVEL;
+
+          const head = el('div', 'cospan-effort-head');
+          const labelEl = el('span', 'cospan-effort-label', tr.effortLabel);
+          const meta = el('div', 'cospan-effort-meta');
 
           const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
           chip.type = 'button';
@@ -3822,32 +3900,75 @@ body[data-ds-dark-theme] .cospan-board,
           chip.setAttribute('aria-pressed', String(isInherit));
           chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
 
+          const valueEl = el(
+            'span',
+            'cospan-effort-value cospan-mono',
+            isInherit ? tr.effortDefaultChip : effectiveEffort
+          );
+          valueEl.dataset.inherit = String(isInherit);
+          valueEl.setAttribute('aria-hidden', 'true');
+
+          meta.append(chip, valueEl);
+          head.append(labelEl, meta);
+
+          const track = el('div', 'cospan-effort-track');
+          track.dataset.inherit = String(isInherit);
+
+          const segmentsEl = el('div', 'cospan-effort-segments');
+          segmentsEl.setAttribute('aria-hidden', 'true');
+          const segments = [];
+          for (let i = 0; i < totalSegments; i += 1) {
+            const seg = el('span', 'cospan-effort-seg');
+            const pos = totalSegments > 1 ? i / (totalSegments - 1) : 1;
+            setStyleProp(seg, '--cospan-seg-pos', String(Number(pos.toFixed(3))));
+            segments.push(seg);
+            segmentsEl.appendChild(seg);
+          }
+
           const slider = el('input', 'cospan-effort-slider');
           slider.type = 'range';
           slider.min = '0';
           slider.max = String(maxIdx);
           slider.step = '1';
           slider.value = String(activeIdx);
-          slider.dataset.inherit = String(isInherit);
-          slider.title = isInherit ? tr.inheritLabel : effectiveEffort;
           slider.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
           slider.setAttribute('aria-valuemin', '0');
           slider.setAttribute('aria-valuemax', String(maxIdx));
-          slider.setAttribute('aria-valuenow', String(activeIdx));
-          slider.setAttribute('aria-valuetext', isInherit ? tr.inheritLabel : effectiveEffort);
-          setStyleProp(
-            slider,
-            '--cospan-effort-pct',
-            effortFillPercent(activeIdx, efforts.length, isInherit)
-          );
 
-          const valueEl = el(
-            'span',
-            'cospan-effort-value cospan-mono',
-            isInherit ? '—' : effectiveEffort
+          const thumb = el('span', 'cospan-effort-thumb');
+          thumb.setAttribute('aria-hidden', 'true');
+
+          const syncEffortVisual = (idx, inheritState) => {
+            const level = efforts[idx];
+            const pct = effortFillPercent(idx, efforts.length, inheritState);
+            const filledCount = inheritState ? 0 : (idx + 1) * EFFORT_SEGMENTS_PER_LEVEL;
+            effortBox.dataset.inherit = String(inheritState);
+            effortBox.dataset.selected = String(!inheritState);
+            track.dataset.inherit = String(inheritState);
+            setStyleProp(track, '--cospan-effort-pct', pct);
+            slider.dataset.inherit = String(inheritState);
+            slider.title = inheritState ? tr.inheritLabel : level;
+            slider.setAttribute('aria-valuenow', String(idx));
+            slider.setAttribute('aria-valuetext', inheritState ? tr.inheritLabel : level);
+            setStyleProp(slider, '--cospan-effort-pct', pct);
+            chip.dataset.active = String(inheritState);
+            chip.setAttribute('aria-pressed', String(inheritState));
+            valueEl.textContent = inheritState ? tr.effortDefaultChip : level;
+            valueEl.dataset.inherit = String(inheritState);
+            for (let i = 0; i < segments.length; i += 1) {
+              segments[i].dataset.filled = String(i < filledCount);
+            }
+          };
+
+          syncEffortVisual(activeIdx, isInherit);
+          track.append(segmentsEl, slider, thumb);
+
+          const scale = el('div', 'cospan-effort-scale');
+          scale.setAttribute('aria-hidden', 'true');
+          scale.append(
+            el('span', 'cospan-effort-scale-min', tr.effortFaster),
+            el('span', 'cospan-effort-scale-max', tr.effortStronger)
           );
-          valueEl.dataset.inherit = String(isInherit);
-          valueEl.setAttribute('aria-hidden', 'true');
 
           const readSliderLevel = () => {
             const raw = Number(slider.value);
@@ -3868,18 +3989,8 @@ body[data-ds-dark-theme] .cospan-board,
           });
 
           slider.addEventListener('input', () => {
-            const { idx, level } = readSliderLevel();
-            slider.dataset.inherit = 'false';
-            slider.title = level;
-            slider.setAttribute('aria-valuenow', String(idx));
-            slider.setAttribute('aria-valuetext', level);
-            setStyleProp(slider, '--cospan-effort-pct', effortFillPercent(idx, efforts.length, false));
-            effortBox.dataset.inherit = 'false';
-            effortBox.dataset.selected = 'true';
-            chip.dataset.active = 'false';
-            chip.setAttribute('aria-pressed', 'false');
-            valueEl.textContent = level;
-            valueEl.dataset.inherit = 'false';
+            const { idx } = readSliderLevel();
+            syncEffortVisual(idx, false);
           });
 
           slider.addEventListener('change', () => {
@@ -3904,7 +4015,7 @@ body[data-ds-dark-theme] .cospan-board,
             void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
           });
 
-          effortBox.append(chip, slider, valueEl);
+          effortBox.append(head, track, scale);
 
           if (pendingModelFocus && pendingModelFocus.key === effortKey) {
             if (pendingModelFocus.kind === 'effort-chip') focusSafe(chip);
@@ -3925,17 +4036,27 @@ body[data-ds-dark-theme] .cospan-board,
           const choices = [
             {
               value: 'inherit',
+              isInherit: true,
               shortLabel: tr.inheritLabel,
-              fullTitle: tr.inheritLabel,
+              primaryLabel: tr.effortDefaultChip,
+              secondaryLabel: tr.inheritSub,
+              fullTitle: `${tr.effortDefaultChip} · ${tr.inheritSub}`,
               efforts: [],
             },
             ...models.map((model) => {
               const shortLabel = formatPickerModelLabel(model);
+              const secondaryLabel =
+                model.label && model.label !== model.id && model.label !== shortLabel
+                  ? `${model.id} · ${model.label}`
+                  : model.id;
               const fullTitle =
                 model.label && model.label !== model.id ? `${model.id} · ${model.label}` : model.id;
               return {
                 value: model.id,
+                isInherit: false,
                 shortLabel,
+                primaryLabel: shortLabel,
+                secondaryLabel,
                 fullTitle,
                 efforts: model.efforts || [],
               };
@@ -4025,11 +4146,12 @@ body[data-ds-dark-theme] .cospan-board,
 
           line.dataset.open = String(isOpen);
           line.dataset.hasEfforts = String((chosen.efforts || []).length > 0);
-          line.append(modelWrap, effortBox);
+          line.appendChild(modelWrap);
 
           if (isOpen) {
             openModelLineEl = line;
             const listbox = buildModelListbox(
+              targetId,
               choices,
               effectiveModel,
               menuKey,
@@ -4050,6 +4172,8 @@ body[data-ds-dark-theme] .cospan-board,
             );
             line.appendChild(listbox);
           }
+
+          line.appendChild(effortBox);
 
           return line;
         }
