@@ -119,8 +119,17 @@ window.__ModuleLoader__.load({
   --cospan-surface-subtle: var(--dsw-alias-bg-layer-1, #f4f6f8);
   --cospan-surface-elevated: #ffffff;
   --cospan-surface-hover: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.04));
-  --cospan-popover-bg: var(--dsw-alias-bg-layer-2, var(--background, #ffffff));
-  --cospan-popover-shadow: 0 6px 24px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --cospan-popover-bg: var(
+    --dsw-alias-bg-overlay,
+    var(--dsw-alias-bg-layer-2, var(--background, #ffffff))
+  );
+  --cospan-popover-border: var(--dsw-alias-border-l1, rgba(31, 35, 40, 0.09));
+  --cospan-popover-shadow: 0 10px 32px rgba(20, 20, 19, 0.16), 0 2px 8px rgba(20, 20, 19, 0.08);
+  --cospan-effort-rail: var(--dsw-alias-interactive-bg-hover, rgba(31, 35, 40, 0.065));
+  --cospan-effort-tick: rgba(31, 35, 40, 0.22);
+  --cospan-effort-knob-bg: var(--dsw-static-neutral-bluish-00, #ffffff);
+  --cospan-effort-knob-muted: var(--dsw-alias-bg-layer-1, #f3f4f6);
+  --cospan-effort-knob-shadow: 0 1px 3px rgba(20, 20, 19, 0.28), 0 0 0 1px rgba(20, 20, 19, 0.06);
   --cospan-ink: var(--dsw-alias-label-primary, var(--foreground, #1f2328));
   --cospan-secondary: var(--dsw-alias-label-secondary, #59636e);
   --cospan-muted: var(--dsw-alias-label-tertiary, #6e7781);
@@ -188,8 +197,17 @@ body[data-ds-dark-theme] .cospan-model-popover,
   --cospan-surface-subtle: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.22));
   --cospan-surface-elevated: rgba(255, 255, 255, 0.07);
   --cospan-surface-hover: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.055));
-  --cospan-popover-bg: var(--dsw-alias-bg-layer-2, var(--background, #232327));
-  --cospan-popover-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --cospan-popover-bg: var(
+    --dsw-alias-bg-overlay,
+    var(--dsw-alias-bg-layer-2, var(--background, #232327))
+  );
+  --cospan-popover-border: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.11));
+  --cospan-popover-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
+  --cospan-effort-rail: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
+  --cospan-effort-tick: rgba(255, 255, 255, 0.24);
+  --cospan-effort-knob-bg: var(--dsw-static-neutral-bluish-00, #ececf0);
+  --cospan-effort-knob-muted: #4b4b52;
+  --cospan-effort-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
   --cospan-ink: var(--dsw-alias-label-primary, var(--foreground, #ece8df));
   --cospan-secondary: var(--dsw-alias-label-secondary, #a6a29a);
   --cospan-muted: var(--dsw-alias-label-tertiary, #7d7a73);
@@ -233,7 +251,13 @@ body[data-ds-dark-theme] .cospan-model-popover,
     --cospan-surface-elevated: rgba(255, 255, 255, 0.07);
     --cospan-surface-hover: rgba(255, 255, 255, 0.055);
     --cospan-popover-bg: var(--background, #232327);
-    --cospan-popover-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --cospan-popover-border: rgba(255, 255, 255, 0.11);
+    --cospan-popover-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
+    --cospan-effort-rail: rgba(255, 255, 255, 0.08);
+    --cospan-effort-tick: rgba(255, 255, 255, 0.24);
+    --cospan-effort-knob-bg: #ececf0;
+    --cospan-effort-knob-muted: #4b4b52;
+    --cospan-effort-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
     --cospan-ink: var(--foreground, #ece8df);
     --cospan-secondary: #a6a29a;
     --cospan-muted: #7d7a73;
@@ -1637,9 +1661,9 @@ body[data-ds-dark-theme] .cospan-model-popover,
   flex: none;
   margin-left: auto;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
-  color: var(--cospan-blue);
+  color: var(--cospan-blue-ink);
   white-space: nowrap;
 }
 
@@ -1657,7 +1681,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 .cospan-model-select:active,
 .cospan-model-select[aria-expanded='true'] {
   background: var(--cospan-surface-elevated);
-  border-color: var(--cospan-blue);
+  border-color: var(--cospan-border-strong);
   color: var(--cospan-ink);
   box-shadow: 0 0 0 2px var(--cospan-blue-tint);
 }
@@ -1675,8 +1699,9 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
 /* Floating picker popover (portaled to document.body; inline fallback in fake DOM) */
 .cospan-model-popover {
-  border-radius: 8px;
-  border: 1px solid var(--cospan-border-strong);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--cospan-popover-border);
   background: var(--cospan-popover-bg);
   box-shadow: var(--cospan-popover-shadow);
   z-index: 9999;
@@ -1692,55 +1717,63 @@ body[data-ds-dark-theme] .cospan-model-popover,
   min-width: 100%;
 }
 
-/* Smooth continuous effort scale inside popover */
+/* Effort scale inside popover (matches DSH composer slider geometry) */
 .cospan-effort-select {
   flex: none;
   width: 100%;
   min-width: 0;
-  padding: 10px 12px 9px;
+  padding: 4px 6px 9px;
+  margin-bottom: 5px;
   border-bottom: 1px solid var(--cospan-border);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .cospan-effort-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 18px;
+  gap: 6px;
+  min-height: 20px;
   min-width: 0;
 }
 
 .cospan-effort-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--cospan-ink);
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--cospan-secondary);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.cospan-effort-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
+.cospan-effort-value {
+  flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--cospan-blue-ink);
+}
+
+.cospan-effort-value[data-inherit='true'] {
+  display: none;
 }
 
 .cospan-effort-chip {
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 4px;
-  border: 1px solid var(--cospan-border);
+  margin-left: auto;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--cospan-muted);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
-  line-height: 16px;
+  line-height: 17px;
   white-space: nowrap;
   flex: none;
   cursor: pointer;
@@ -1752,14 +1785,12 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
 .cospan-effort-chip:hover {
   background: var(--cospan-surface-hover);
-  border-color: var(--cospan-border-strong);
   color: var(--cospan-ink);
 }
 
 .cospan-effort-chip[aria-pressed='true'] {
-  background: var(--cospan-surface-subtle);
-  border-color: var(--cospan-border-strong);
-  color: var(--cospan-ink);
+  background: var(--cospan-effort-rail);
+  color: var(--cospan-secondary);
 }
 
 .cospan-effort-chip:focus-visible {
@@ -1767,58 +1798,67 @@ body[data-ds-dark-theme] .cospan-model-popover,
   box-shadow: 0 0 0 2px var(--cospan-orange-ring);
 }
 
-.cospan-effort-value {
-  flex: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--cospan-blue);
-  white-space: nowrap;
-  text-align: right;
-}
-
-.cospan-effort-value[data-inherit='true'] {
-  color: var(--cospan-muted);
-  font-weight: 400;
-}
-
 .cospan-effort-track {
   position: relative;
   width: 100%;
-  height: 26px;
+  height: 28px;
   display: flex;
   align-items: center;
 }
 
 .cospan-effort-rail {
+  position: relative;
   width: 100%;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--cospan-border-strong);
+  height: 24px;
+  border-radius: 8px;
+  background: var(--cospan-effort-rail);
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image:
-    repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px),
-    repeating-linear-gradient(180deg, #000 0 4px, transparent 4px 6px);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px),
-    repeating-linear-gradient(180deg, #000 0 4px, transparent 4px 6px);
-  mask-composite: intersect;
 }
 
 .cospan-effort-fill {
   height: 100%;
-  width: calc(6.5px + var(--cospan-effort-ratio, 0) * (100% - 13px));
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(106, 155, 204, 0.5) 0%, var(--cospan-blue) 100%);
+  width: calc(7.5px + var(--cospan-effort-ratio, 0) * (100% - 15px));
+  border-radius: 8px 0 0 8px;
+  background: linear-gradient(90deg, rgba(106, 155, 204, 0.14) 0%, rgba(106, 155, 204, 0.44) 100%);
   transition:
-    width 0.1s ease,
-    opacity 0.12s ease;
+    width 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.12s ease,
+    background 0.16s ease;
+}
+
+.cospan-effort-track[data-apex='true'] .cospan-effort-fill {
+  background: linear-gradient(
+    90deg,
+    rgba(106, 155, 204, 0.04) 4%,
+    rgba(106, 155, 204, 0.38) 54%,
+    var(--cospan-blue) 100%
+  );
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-fill {
   width: 0%;
+  opacity: 0;
+}
+
+.cospan-effort-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.cospan-effort-tick {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--cospan-effort-tick);
+}
+
+.cospan-effort-track[data-apex='true'] .cospan-effort-ticks {
   opacity: 0;
 }
 
@@ -1837,37 +1877,50 @@ body[data-ds-dark-theme] .cospan-model-popover,
 .cospan-effort-thumb {
   position: absolute;
   top: 50%;
-  left: calc(var(--cospan-effort-ratio, 0) * (100% - 13px));
-  width: 13px;
-  height: 22px;
+  left: calc(var(--cospan-effort-ratio, 0) * (100% - 15px));
+  width: 15px;
+  height: 28px;
   transform: translateY(-50%);
-  border-radius: 999px;
-  background: var(--cospan-popover-bg);
-  border: 1px solid rgba(106, 155, 204, 0.55);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+  border-radius: 5px;
+  background: var(--cospan-effort-knob-bg);
+  box-shadow: var(--cospan-effort-knob-shadow);
   pointer-events: none;
   z-index: 1;
   transition:
-    left 0.1s ease,
-    border-color 0.12s ease,
-    box-shadow 0.12s ease,
-    opacity 0.12s ease;
+    left 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.12s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease,
+    opacity 0.14s ease;
+}
+
+.cospan-effort-track[data-apex='true'] .cospan-effort-thumb {
+  background: color-mix(in srgb, var(--cospan-blue) 22%, var(--cospan-effort-knob-bg));
+  box-shadow:
+    0 0 10px rgba(106, 155, 204, 0.62),
+    0 0 0 1px rgba(106, 155, 204, 0.38);
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-thumb {
-  border-color: var(--cospan-border-strong);
-  opacity: 0.72;
+  background: var(--cospan-effort-knob-muted);
+  box-shadow:
+    0 1px 2px rgba(20, 20, 19, 0.16),
+    0 0 0 1px var(--cospan-border-strong);
 }
 
 .cospan-effort-slider:hover ~ .cospan-effort-thumb {
-  border-color: var(--cospan-blue);
-  box-shadow: 0 0 0 3px var(--cospan-blue-tint);
-  opacity: 1;
+  transform: translateY(-50%) scale(1.04);
+  background: var(--cospan-effort-knob-bg);
+}
+
+.cospan-effort-track[data-apex='true'] .cospan-effort-slider:hover ~ .cospan-effort-thumb {
+  background: color-mix(in srgb, var(--cospan-blue) 22%, var(--cospan-effort-knob-bg));
 }
 
 .cospan-effort-slider:focus-visible ~ .cospan-effort-thumb {
-  border-color: var(--cospan-orange);
-  box-shadow: 0 0 0 2px var(--cospan-orange-ring);
+  box-shadow:
+    var(--cospan-effort-knob-shadow),
+    0 0 0 2px var(--cospan-orange);
   opacity: 1;
 }
 
@@ -1876,10 +1929,10 @@ body[data-ds-dark-theme] .cospan-model-popover,
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  padding: 4px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   max-height: 260px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1887,7 +1940,8 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
 .cospan-model-option {
   width: 100%;
-  padding: 5px 8px;
+  min-height: 34px;
+  padding: 5px 7px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -1897,22 +1951,16 @@ body[data-ds-dark-theme] .cospan-model-popover,
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition:
-    background 0.1s ease,
-    color 0.1s ease;
+  transition: background 0.1s ease;
 }
 
 .cospan-model-option:hover {
   background: var(--cospan-surface-hover);
 }
 
-.cospan-model-option[aria-selected='true'] {
-  background: var(--cospan-blue-tint);
-}
-
 .cospan-model-option:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--cospan-orange-ring);
+  background: var(--cospan-surface-hover);
 }
 
 .cospan-model-option-icon {
@@ -1933,15 +1981,15 @@ body[data-ds-dark-theme] .cospan-model-popover,
 }
 
 .cospan-model-option-dot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background: var(--cospan-muted);
-  opacity: 0.7;
+  opacity: 0.65;
 }
 
 .cospan-model-option[aria-selected='true'] .cospan-model-option-dot {
-  background: var(--cospan-blue);
+  background: var(--cospan-blue-ink);
   opacity: 1;
 }
 
@@ -1954,24 +2002,20 @@ body[data-ds-dark-theme] .cospan-model-popover,
 }
 
 .cospan-model-option-main {
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 15px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 17px;
   color: var(--cospan-ink);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .cospan-model-option-id {
-  font-size: 10px;
-  line-height: 13px;
+  font-size: 10.5px;
+  line-height: 14px;
   color: var(--cospan-muted);
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-.cospan-model-option[aria-selected='true'] .cospan-model-option-id {
-  color: var(--cospan-secondary);
 }
 
 .cospan-model-option-check {
@@ -1980,7 +2024,13 @@ body[data-ds-dark-theme] .cospan-model-popover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--cospan-blue);
+  color: var(--cospan-blue-ink);
+}
+
+.cospan-model-option-check svg {
+  width: 13px;
+  height: 13px;
+  display: block;
 }
 
 .cospan-model-hint {
@@ -2467,7 +2517,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
       const CHECK_INLINE_SVG =
         '<svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true">' +
-        '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="2" ' +
+        '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="1.8" ' +
         'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
       function createDisclosureEl(open, size) {
@@ -3983,14 +4033,6 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
           const head = el('div', 'cospan-effort-head');
           const labelEl = el('span', 'cospan-effort-label', tr.effortLabel);
-          const meta = el('div', 'cospan-effort-meta');
-
-          const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
-          chip.type = 'button';
-          chip.title = tr.inheritLabel;
-          chip.dataset.active = String(isInherit);
-          chip.setAttribute('aria-pressed', String(isInherit));
-          chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
 
           const valueEl = el(
             'span',
@@ -4000,8 +4042,14 @@ body[data-ds-dark-theme] .cospan-model-popover,
           valueEl.dataset.inherit = String(isInherit);
           valueEl.setAttribute('aria-hidden', 'true');
 
-          meta.append(chip, valueEl);
-          head.append(labelEl, meta);
+          const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
+          chip.type = 'button';
+          chip.title = tr.inheritLabel;
+          chip.dataset.active = String(isInherit);
+          chip.setAttribute('aria-pressed', String(isInherit));
+          chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
+
+          head.append(labelEl, valueEl, chip);
 
           const track = el('div', 'cospan-effort-track');
           track.dataset.inherit = String(isInherit);
@@ -4010,6 +4058,16 @@ body[data-ds-dark-theme] .cospan-model-popover,
           rail.setAttribute('aria-hidden', 'true');
           const fill = el('div', 'cospan-effort-fill');
           rail.appendChild(fill);
+          if (efforts.length > 1) {
+            const ticks = el('div', 'cospan-effort-ticks');
+            for (let i = 0; i < efforts.length; i += 1) {
+              const tick = el('span', 'cospan-effort-tick');
+              const tickRatio = effortFillRatio(i, efforts.length, false);
+              setStyleProp(tick, 'left', `calc(7.5px + ${tickRatio} * (100% - 15px))`);
+              ticks.appendChild(tick);
+            }
+            rail.appendChild(ticks);
+          }
 
           const slider = el('input', 'cospan-effort-slider');
           slider.type = 'range';
@@ -4027,11 +4085,14 @@ body[data-ds-dark-theme] .cospan-model-popover,
           const syncEffortVisual = (idx, inheritState) => {
             const level = efforts[idx];
             const ratio = effortFillRatio(idx, efforts.length, inheritState);
+            const isApex = !inheritState && efforts.length > 1 && idx === efforts.length - 1;
             const pct = `${Number((ratio * 100).toFixed(2))}%`;
             const display = inheritState ? tr.effortDefaultChip : formatEffortLabel(level);
             effortBox.dataset.inherit = String(inheritState);
             effortBox.dataset.selected = String(!inheritState);
+            effortBox.dataset.apex = String(isApex);
             track.dataset.inherit = String(inheritState);
+            track.dataset.apex = String(isApex);
             setStyleProp(track, '--cospan-effort-ratio', String(ratio));
             setStyleProp(track, '--cospan-effort-pct', pct);
             slider.dataset.inherit = String(inheritState);

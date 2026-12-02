@@ -386,7 +386,7 @@ const CospanBoard = (function () {
 
   const CHECK_INLINE_SVG =
     '<svg width="11" height="11" viewBox="0 0 14 14" fill="none" aria-hidden="true">' +
-    '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="2" ' +
+    '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function createDisclosureEl(open, size) {
@@ -1902,14 +1902,6 @@ const CospanBoard = (function () {
 
       const head = el('div', 'cospan-effort-head');
       const labelEl = el('span', 'cospan-effort-label', tr.effortLabel);
-      const meta = el('div', 'cospan-effort-meta');
-
-      const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
-      chip.type = 'button';
-      chip.title = tr.inheritLabel;
-      chip.dataset.active = String(isInherit);
-      chip.setAttribute('aria-pressed', String(isInherit));
-      chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
 
       const valueEl = el(
         'span',
@@ -1919,8 +1911,14 @@ const CospanBoard = (function () {
       valueEl.dataset.inherit = String(isInherit);
       valueEl.setAttribute('aria-hidden', 'true');
 
-      meta.append(chip, valueEl);
-      head.append(labelEl, meta);
+      const chip = el('button', 'cospan-effort-chip', tr.effortDefaultChip);
+      chip.type = 'button';
+      chip.title = tr.inheritLabel;
+      chip.dataset.active = String(isInherit);
+      chip.setAttribute('aria-pressed', String(isInherit));
+      chip.setAttribute('aria-label', `${targetId} ${kindLabel} effort: ${tr.inheritLabel}`);
+
+      head.append(labelEl, valueEl, chip);
 
       const track = el('div', 'cospan-effort-track');
       track.dataset.inherit = String(isInherit);
@@ -1929,6 +1927,16 @@ const CospanBoard = (function () {
       rail.setAttribute('aria-hidden', 'true');
       const fill = el('div', 'cospan-effort-fill');
       rail.appendChild(fill);
+      if (efforts.length > 1) {
+        const ticks = el('div', 'cospan-effort-ticks');
+        for (let i = 0; i < efforts.length; i += 1) {
+          const tick = el('span', 'cospan-effort-tick');
+          const tickRatio = effortFillRatio(i, efforts.length, false);
+          setStyleProp(tick, 'left', `calc(7.5px + ${tickRatio} * (100% - 15px))`);
+          ticks.appendChild(tick);
+        }
+        rail.appendChild(ticks);
+      }
 
       const slider = el('input', 'cospan-effort-slider');
       slider.type = 'range';
@@ -1946,11 +1954,14 @@ const CospanBoard = (function () {
       const syncEffortVisual = (idx, inheritState) => {
         const level = efforts[idx];
         const ratio = effortFillRatio(idx, efforts.length, inheritState);
+        const isApex = !inheritState && efforts.length > 1 && idx === efforts.length - 1;
         const pct = `${Number((ratio * 100).toFixed(2))}%`;
         const display = inheritState ? tr.effortDefaultChip : formatEffortLabel(level);
         effortBox.dataset.inherit = String(inheritState);
         effortBox.dataset.selected = String(!inheritState);
+        effortBox.dataset.apex = String(isApex);
         track.dataset.inherit = String(inheritState);
+        track.dataset.apex = String(isApex);
         setStyleProp(track, '--cospan-effort-ratio', String(ratio));
         setStyleProp(track, '--cospan-effort-pct', pct);
         slider.dataset.inherit = String(inheritState);
