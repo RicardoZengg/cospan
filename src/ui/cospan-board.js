@@ -1,4 +1,4 @@
-/* global document, navigator, localStorage, IntersectionObserver, setTimeout, clearTimeout, setInterval, clearInterval */
+/* global window, document, navigator, localStorage, IntersectionObserver, setTimeout, clearTimeout, setInterval, clearInterval */
 const CospanBoard = (function () {
   const RUNNING_POLL_MS = 2000;
   const IDLE_POLL_MS = 8000;
@@ -6,7 +6,9 @@ const CospanBoard = (function () {
   const LANG_STORAGE_KEY = 'cospan-board-lang';
   const CAP_STORAGE_KEY = 'cospan-board-cap-open';
   const MODEL_ORDER = ['agy', 'codex', 'dsh', 'claude'];
-  const EFFORT_SEGMENTS_PER_LEVEL = 5;
+  const POPOVER_MIN_WIDTH = 280;
+  const POPOVER_GAP = 6;
+  const POPOVER_EDGE_PAD = 8;
 
   const I18N = {
     zh: {
@@ -391,11 +393,6 @@ const CospanBoard = (function () {
     '<path d="M2.5 7.4L5.6 10.5L11.5 3.8" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  const SELECT_CHEVRON_SVG =
-    '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
-    '<path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.6" ' +
-    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
   function createDisclosureEl(open, size) {
     const px = size === 'sm' ? 14 : 16;
     const span = el('span', 'cospan-disclosure');
@@ -564,11 +561,18 @@ const CospanBoard = (function () {
     else node.style[prop] = val;
   }
 
-  function effortFillPercent(idx, count, isInherit) {
-    if (isInherit || count <= 0) return '0%';
+  function effortFillRatio(idx, count, isInherit) {
+    if (isInherit || count <= 0) return 0;
+    if (count === 1) return 1;
     const clamped = Math.min(Math.max(0, idx), count - 1);
-    const pct = ((clamped + 1) / count) * 100;
-    return `${Number(pct.toFixed(2))}%`;
+    return Number((clamped / (count - 1)).toFixed(4));
+  }
+
+  function formatEffortLabel(effort) {
+    const raw = String(effort || '').trim();
+    if (!raw) return '';
+    if (raw.toLowerCase() === 'xhigh') return 'XHigh';
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
   }
 
   function formatPickerModelLabel(model) {
@@ -580,33 +584,6 @@ const CospanBoard = (function () {
       if (parts.length > 1) return parts[parts.length - 1];
     }
     return id;
-  }
-
-  function buildEffectiveModelItems(tr, targetDefaults, models) {
-    if (!targetDefaults) return [];
-    const byId = new Map((Array.isArray(models) ? models : []).map((m) => [m.id, m]));
-    const fmt = (modelId, effort) => {
-      if (!effort || effort === 'inherit') return modelId;
-      const entry = byId.get(modelId);
-      if (entry && !(entry.efforts || []).includes(effort)) return modelId;
-      return `${modelId} · ${effort}`;
-    };
-    const sendModel =
-      targetDefaults.model && targetDefaults.model !== 'inherit' ? targetDefaults.model : '';
-    const askModel =
-      targetDefaults.askModel && targetDefaults.askModel !== 'inherit'
-        ? targetDefaults.askModel
-        : '';
-    const sendEff = sendModel ? fmt(sendModel, targetDefaults.effort) : '';
-    const askEff = askModel ? fmt(askModel, targetDefaults.askEffort) : '';
-    if (!sendEff && !askEff) return [];
-    if (sendEff && !askEff) return [{ prefix: '', value: sendEff }];
-    if (!sendEff && askEff) return [{ prefix: tr.askLabel, value: askEff }];
-    if (sendEff === askEff) return [{ prefix: '', value: sendEff }];
-    return [
-      { prefix: tr.sendLabel, value: sendEff },
-      { prefix: tr.askLabel, value: askEff },
-    ];
   }
 
   function formatWorkspaceLabel(raw) {
@@ -802,7 +779,7 @@ const CospanBoard = (function () {
       modelsExpanded: false,
       modelsNotice: '',
       modelsNoticeTone: '',
-      openModelMenu: null,
+      openMenuKey: null,
       modelsRenderRev: 0,
       lastSavedTarget: '',
       lastSavedSeq: 0,
@@ -925,6 +902,12 @@ const CospanBoard = (function () {
 
     capToggle.addEventListener('click', () => {
       state.capExpanded = !state.capExpanded;
+      if (!state.capExpanded && state.openMenuKey) {
+        state.openMenuKey = null;
+        openMenuSource = null;
+        removePopover();
+        syncModelMenuListeners();
+      }
       try {
         localStorage.setItem(CAP_STORAGE_KEY, String(state.capExpanded));
       } catch {
@@ -1505,7 +1488,10 @@ const CospanBoard = (function () {
     let modelNotice = null;
     let lastModelsSig = '';
     let pendingModelFocus = null;
-    let openModelLineEl = null;
+    let deferredFocusEl = null;
+    let openTriggerEl = null;
+    let openPopoverEl = null;
+    let openMenuSource = null;
     let menuListenersAttached = false;
     const confirmedModelDefaults = new Map();
     const modelSaveSeq = new Map();
@@ -1514,14 +1500,96 @@ const CospanBoard = (function () {
       state.modelsRenderRev += 1;
     }
 
+    function canPortalPopover(trigger) {
+      return Boolean(
+        typeof document !== 'undefined' &&
+        document.body &&
+        typeof document.body.appendChild === 'function' &&
+        trigger &&
+        typeof trigger.getBoundingClientRect === 'function'
+      );
+    }
+
+    function positionPopover(popover, trigger) {
+      if (!popover || !trigger || typeof trigger.getBoundingClientRect !== 'function') return;
+      const rect = trigger.getBoundingClientRect();
+      const win = typeof window !== 'undefined' ? window : null;
+      const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+      const vw =
+        (win && Number.isFinite(win.innerWidth) && win.innerWidth > 0 ? win.innerWidth : 0) ||
+        (docEl && Number.isFinite(docEl.clientWidth) && docEl.clientWidth > 0
+          ? docEl.clientWidth
+          : 0);
+      const vh =
+        (win && Number.isFinite(win.innerHeight) && win.innerHeight > 0 ? win.innerHeight : 0) ||
+        (docEl && Number.isFinite(docEl.clientHeight) && docEl.clientHeight > 0
+          ? docEl.clientHeight
+          : 0);
+
+      const triggerW = Number.isFinite(rect.width) ? rect.width : 0;
+      const desiredW = Math.max(triggerW, POPOVER_MIN_WIDTH);
+      const maxW = vw > POPOVER_EDGE_PAD * 2 ? vw - POPOVER_EDGE_PAD * 2 : 0;
+      const width = maxW > 0 ? Math.min(desiredW, maxW) : desiredW;
+
+      let left = Number.isFinite(rect.left) ? rect.left : POPOVER_EDGE_PAD;
+      if (vw > 0) {
+        if (left + width > vw - POPOVER_EDGE_PAD) left = vw - POPOVER_EDGE_PAD - width;
+        if (left < POPOVER_EDGE_PAD) left = POPOVER_EDGE_PAD;
+      }
+
+      const topBelow = (Number.isFinite(rect.bottom) ? rect.bottom : 0) + POPOVER_GAP;
+      const availBelow = vh > 0 ? vh - topBelow - POPOVER_EDGE_PAD : 0;
+      const availAbove =
+        vh > 0 ? (Number.isFinite(rect.top) ? rect.top : 0) - POPOVER_GAP - POPOVER_EDGE_PAD : 0;
+      const flipAbove = vh > 0 && availBelow < 180 && availAbove > availBelow;
+
+      popover.style.position = 'fixed';
+      popover.style.width = `${Math.round(width)}px`;
+      popover.style.left = `${Math.round(left)}px`;
+      if (flipAbove) {
+        popover.style.top = '';
+        popover.style.bottom = `${Math.round(vh - rect.top + POPOVER_GAP)}px`;
+        popover.style.maxHeight = `${Math.max(120, Math.round(availAbove))}px`;
+      } else {
+        popover.style.bottom = '';
+        popover.style.top = `${Math.round(topBelow)}px`;
+        popover.style.maxHeight = vh > 0 ? `${Math.max(120, Math.round(availBelow))}px` : '';
+      }
+    }
+
+    function removePopover() {
+      if (openPopoverEl) {
+        if (typeof openPopoverEl.remove === 'function') openPopoverEl.remove();
+        else if (
+          openPopoverEl.parentNode &&
+          typeof openPopoverEl.parentNode.removeChild === 'function'
+        ) {
+          openPopoverEl.parentNode.removeChild(openPopoverEl);
+        }
+        openPopoverEl = null;
+      }
+      openTriggerEl = null;
+    }
+
+    function openModelMenu(menuKey, source, focusSpec) {
+      state.openMenuKey = menuKey;
+      openMenuSource = source;
+      if (focusSpec) pendingModelFocus = focusSpec;
+      syncModelMenuListeners();
+      bumpModelsRev();
+      renderModels();
+    }
+
     function closeModelMenu(restoreFocus) {
-      const prevKey = state.openModelMenu;
+      const prevKey = state.openMenuKey;
       if (!prevKey) {
+        removePopover();
         syncModelMenuListeners();
         return;
       }
-      state.openModelMenu = null;
-      openModelLineEl = null;
+      state.openMenuKey = null;
+      openMenuSource = null;
+      removePopover();
       syncModelMenuListeners();
       if (restoreFocus) pendingModelFocus = { kind: 'trigger', key: prevKey };
       bumpModelsRev();
@@ -1529,7 +1597,7 @@ const CospanBoard = (function () {
     }
 
     function onModelMenuKeyDown(ev) {
-      if (state.destroyed || !state.openModelMenu) return;
+      if (state.destroyed || !state.openMenuKey) return;
       if (ev && ev.key === 'Escape') {
         if (typeof ev.preventDefault === 'function') ev.preventDefault();
         closeModelMenu(true);
@@ -1537,32 +1605,54 @@ const CospanBoard = (function () {
     }
 
     function onModelMenuPointerDown(ev) {
-      if (state.destroyed || !state.openModelMenu) return;
+      if (state.destroyed || !state.openMenuKey) return;
       const target = ev && ev.target;
-      if (
-        openModelLineEl &&
+      const insideTrigger =
+        openTriggerEl &&
         target &&
-        typeof openModelLineEl.contains === 'function' &&
-        openModelLineEl.contains(target)
-      ) {
-        return;
-      }
+        typeof openTriggerEl.contains === 'function' &&
+        openTriggerEl.contains(target);
+      const insidePopover =
+        openPopoverEl &&
+        target &&
+        typeof openPopoverEl.contains === 'function' &&
+        openPopoverEl.contains(target);
+      if (insideTrigger || insidePopover) return;
       closeModelMenu(false);
+    }
+
+    function onModelMenuReposition() {
+      if (state.destroyed || !state.openMenuKey || !openPopoverEl || !openTriggerEl) return;
+      if (openPopoverEl.dataset.portal === 'true') {
+        positionPopover(openPopoverEl, openTriggerEl);
+      }
     }
 
     function syncModelMenuListeners() {
       if (typeof document === 'undefined') return;
-      const shouldAttach = Boolean(state.openModelMenu && !state.destroyed);
+      const shouldAttach = Boolean(state.openMenuKey && !state.destroyed);
       if (shouldAttach && !menuListenersAttached) {
         if (typeof document.addEventListener === 'function') {
           document.addEventListener('keydown', onModelMenuKeyDown);
           document.addEventListener('pointerdown', onModelMenuPointerDown);
+          if (typeof scrollEl.addEventListener === 'function') {
+            scrollEl.addEventListener('scroll', onModelMenuReposition);
+          }
+          if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('resize', onModelMenuReposition);
+          }
           menuListenersAttached = true;
         }
       } else if (!shouldAttach && menuListenersAttached) {
         if (typeof document.removeEventListener === 'function') {
           document.removeEventListener('keydown', onModelMenuKeyDown);
           document.removeEventListener('pointerdown', onModelMenuPointerDown);
+        }
+        if (typeof scrollEl.removeEventListener === 'function') {
+          scrollEl.removeEventListener('scroll', onModelMenuReposition);
+        }
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+          window.removeEventListener('resize', onModelMenuReposition);
         }
         menuListenersAttached = false;
       }
@@ -1600,9 +1690,10 @@ const CospanBoard = (function () {
       capBody.appendChild(modelSection);
       modelToggle.addEventListener('click', () => {
         state.modelsExpanded = !state.modelsExpanded;
-        if (!state.modelsExpanded && state.openModelMenu) {
-          state.openModelMenu = null;
-          openModelLineEl = null;
+        if (!state.modelsExpanded && state.openMenuKey) {
+          state.openMenuKey = null;
+          openMenuSource = null;
+          removePopover();
           syncModelMenuListeners();
         }
         if (state.modelsExpanded && !state.models && !state.modelsLoading) {
@@ -1783,32 +1874,35 @@ const CospanBoard = (function () {
                 0,
                 choices.findIndex((c) => c.value === effectiveModel)
               );
-        focusSafe(optionEls[targetIdx]);
+        deferredFocusEl = optionEls[targetIdx] || null;
       }
 
       return listbox;
     }
 
-    function buildEffortControl(tr, targetId, kind, kindLabel, efforts, currentEffort) {
+    function buildEffortControl(
+      tr,
+      targetId,
+      kind,
+      kindLabel,
+      efforts,
+      currentEffort,
+      triggerEffortEl
+    ) {
       const isAsk = kind === 'ask';
       const effortKey = `${targetId}:${kind}`;
       const effectiveEffort =
         currentEffort !== 'inherit' && efforts.includes(currentEffort) ? currentEffort : 'inherit';
-      const hasEfforts = efforts.length > 0;
       const isInherit = effectiveEffort === 'inherit';
 
       const effortBox = el('div', 'cospan-effort-select');
       effortBox.setAttribute('role', 'group');
       effortBox.setAttribute('aria-label', `${targetId} ${kindLabel} effort`);
       effortBox.dataset.inherit = String(isInherit);
-      effortBox.dataset.selected = String(hasEfforts && !isInherit);
-      effortBox.hidden = !hasEfforts;
-
-      if (!hasEfforts) return effortBox;
+      effortBox.dataset.selected = String(!isInherit);
 
       const activeIdx = isInherit ? 0 : Math.max(0, efforts.indexOf(effectiveEffort));
       const maxIdx = Math.max(0, efforts.length - 1);
-      const totalSegments = efforts.length * EFFORT_SEGMENTS_PER_LEVEL;
 
       const head = el('div', 'cospan-effort-head');
       const labelEl = el('span', 'cospan-effort-label', tr.effortLabel);
@@ -1823,8 +1917,8 @@ const CospanBoard = (function () {
 
       const valueEl = el(
         'span',
-        'cospan-effort-value cospan-mono',
-        isInherit ? tr.effortDefaultChip : effectiveEffort
+        'cospan-effort-value',
+        isInherit ? tr.effortDefaultChip : formatEffortLabel(effectiveEffort)
       );
       valueEl.dataset.inherit = String(isInherit);
       valueEl.setAttribute('aria-hidden', 'true');
@@ -1835,16 +1929,10 @@ const CospanBoard = (function () {
       const track = el('div', 'cospan-effort-track');
       track.dataset.inherit = String(isInherit);
 
-      const segmentsEl = el('div', 'cospan-effort-segments');
-      segmentsEl.setAttribute('aria-hidden', 'true');
-      const segments = [];
-      for (let i = 0; i < totalSegments; i += 1) {
-        const seg = el('span', 'cospan-effort-seg');
-        const pos = totalSegments > 1 ? i / (totalSegments - 1) : 1;
-        setStyleProp(seg, '--cospan-seg-pos', String(Number(pos.toFixed(3))));
-        segments.push(seg);
-        segmentsEl.appendChild(seg);
-      }
+      const rail = el('div', 'cospan-effort-rail');
+      rail.setAttribute('aria-hidden', 'true');
+      const fill = el('div', 'cospan-effort-fill');
+      rail.appendChild(fill);
 
       const slider = el('input', 'cospan-effort-slider');
       slider.type = 'range';
@@ -1861,11 +1949,13 @@ const CospanBoard = (function () {
 
       const syncEffortVisual = (idx, inheritState) => {
         const level = efforts[idx];
-        const pct = effortFillPercent(idx, efforts.length, inheritState);
-        const filledCount = inheritState ? 0 : (idx + 1) * EFFORT_SEGMENTS_PER_LEVEL;
+        const ratio = effortFillRatio(idx, efforts.length, inheritState);
+        const pct = `${Number((ratio * 100).toFixed(2))}%`;
+        const display = inheritState ? tr.effortDefaultChip : formatEffortLabel(level);
         effortBox.dataset.inherit = String(inheritState);
         effortBox.dataset.selected = String(!inheritState);
         track.dataset.inherit = String(inheritState);
+        setStyleProp(track, '--cospan-effort-ratio', String(ratio));
         setStyleProp(track, '--cospan-effort-pct', pct);
         slider.dataset.inherit = String(inheritState);
         slider.title = inheritState ? tr.inheritLabel : level;
@@ -1874,15 +1964,16 @@ const CospanBoard = (function () {
         setStyleProp(slider, '--cospan-effort-pct', pct);
         chip.dataset.active = String(inheritState);
         chip.setAttribute('aria-pressed', String(inheritState));
-        valueEl.textContent = inheritState ? tr.effortDefaultChip : level;
+        valueEl.textContent = display;
         valueEl.dataset.inherit = String(inheritState);
-        for (let i = 0; i < segments.length; i += 1) {
-          segments[i].dataset.filled = String(i < filledCount);
+        if (triggerEffortEl) {
+          triggerEffortEl.textContent = display;
+          triggerEffortEl.dataset.inherit = String(inheritState);
         }
       };
 
       syncEffortVisual(activeIdx, isInherit);
-      track.append(segmentsEl, slider, thumb);
+      track.append(rail, slider, thumb);
 
       const scale = el('div', 'cospan-effort-scale');
       scale.setAttribute('aria-hidden', 'true');
@@ -1897,6 +1988,14 @@ const CospanBoard = (function () {
         return { idx, level: efforts[idx] };
       };
 
+      const onEscape = (ev) => {
+        if (ev && ev.key === 'Escape') {
+          if (typeof ev.preventDefault === 'function') ev.preventDefault();
+          if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+          closeModelMenu(true);
+        }
+      };
+
       let pendingInheritPick = false;
 
       chip.addEventListener('click', () => {
@@ -1908,6 +2007,7 @@ const CospanBoard = (function () {
           renderModels();
         }
       });
+      chip.addEventListener('keydown', onEscape);
 
       slider.addEventListener('input', () => {
         const { idx } = readSliderLevel();
@@ -1921,6 +2021,7 @@ const CospanBoard = (function () {
         pendingModelFocus = { kind: 'effort-slider', key: effortKey };
         void saveModelDefault(targetId, isAsk ? 'askEffort' : 'effort', level);
       });
+      slider.addEventListener('keydown', onEscape);
 
       // A native range fires nothing when the value does not move, so an inherit slider parked at 0
       // would swallow the click that picks the first level.
@@ -1939,8 +2040,8 @@ const CospanBoard = (function () {
       effortBox.append(head, track, scale);
 
       if (pendingModelFocus && pendingModelFocus.key === effortKey) {
-        if (pendingModelFocus.kind === 'effort-chip') focusSafe(chip);
-        else if (pendingModelFocus.kind === 'effort-slider') focusSafe(slider);
+        if (pendingModelFocus.kind === 'effort-chip') deferredFocusEl = chip;
+        else if (pendingModelFocus.kind === 'effort-slider') deferredFocusEl = slider;
       }
 
       return effortBox;
@@ -1988,8 +2089,15 @@ const CospanBoard = (function () {
       const currentEffort = (isAsk ? targetDefaults.askEffort : targetDefaults.effort) || 'inherit';
       const chosen = choices.find((choice) => choice.value === currentModel) || choices[0];
       const effectiveModel = chosen.value;
+      const efforts = chosen.efforts || [];
+      const hasEfforts = efforts.length > 0;
+      const effectiveEffort =
+        hasEfforts && currentEffort !== 'inherit' && efforts.includes(currentEffort)
+          ? currentEffort
+          : 'inherit';
+      const isEffortInherit = effectiveEffort === 'inherit';
       const isSelected = effectiveModel !== 'inherit';
-      const isOpen = state.openModelMenu === menuKey;
+      const isOpen = state.openMenuKey === menuKey;
 
       const modelWrap = el('div', 'cospan-select-wrap is-model');
       modelWrap.dataset.selected = String(isSelected);
@@ -1999,31 +2107,54 @@ const CospanBoard = (function () {
       trigger.type = 'button';
       trigger.dataset.value = effectiveModel;
       trigger.dataset.selected = String(isSelected);
-      trigger.title = chosen.fullTitle;
+      trigger.title =
+        isSelected && hasEfforts
+          ? `${chosen.fullTitle} · ${isEffortInherit ? tr.effortDefaultChip : formatEffortLabel(effectiveEffort)}`
+          : chosen.fullTitle;
       trigger.setAttribute('aria-label', `${targetId} ${kindLabel}`);
       trigger.setAttribute('aria-haspopup', 'listbox');
       trigger.setAttribute('aria-expanded', String(isOpen));
       trigger.setAttribute('aria-controls', listboxId);
 
+      if (TARGET_PIXEL_SVGS[targetId]) {
+        const iconSpan = el('span', 'cospan-model-select-icon');
+        iconSpan.setAttribute('aria-hidden', 'true');
+        iconSpan.appendChild(svgNode(TARGET_PIXEL_SVGS[targetId]));
+        trigger.appendChild(iconSpan);
+      }
+
       const valueLabel = el('span', 'cospan-model-select-label', chosen.shortLabel);
-      const chevron = el('span', 'cospan-select-chevron');
-      chevron.setAttribute('aria-hidden', 'true');
-      chevron.appendChild(svgNode(SELECT_CHEVRON_SVG));
-      trigger.append(valueLabel, chevron);
+      trigger.appendChild(valueLabel);
+
+      let triggerEffortEl = null;
+      if (hasEfforts) {
+        triggerEffortEl = el(
+          'span',
+          'cospan-model-select-effort',
+          isEffortInherit ? tr.effortDefaultChip : formatEffortLabel(effectiveEffort)
+        );
+        triggerEffortEl.dataset.inherit = String(isEffortInherit);
+        trigger.appendChild(triggerEffortEl);
+      }
+
+      trigger.addEventListener('mouseenter', () => {
+        if (state.destroyed || state.openMenuKey === menuKey) return;
+        openModelMenu(menuKey, 'hover', null);
+      });
 
       trigger.addEventListener('click', () => {
-        if (state.openModelMenu === menuKey) {
+        if (state.openMenuKey === menuKey) {
+          if (openMenuSource === 'hover') {
+            openMenuSource = 'click';
+            return;
+          }
           closeModelMenu(true);
         } else {
-          state.openModelMenu = menuKey;
-          syncModelMenuListeners();
-          pendingModelFocus = {
+          openModelMenu(menuKey, 'click', {
             kind: 'option',
             key: menuKey,
             index: choices.findIndex((c) => c.value === effectiveModel),
-          };
-          bumpModelsRev();
-          renderModels();
+          });
         }
       });
 
@@ -2036,11 +2167,7 @@ const CospanBoard = (function () {
             choices.findIndex((c) => c.value === effectiveModel)
           );
           const nextIdx = ev.key === 'ArrowDown' ? curIdx : Math.max(0, choices.length - 1);
-          state.openModelMenu = menuKey;
-          syncModelMenuListeners();
-          pendingModelFocus = { kind: 'option', key: menuKey, index: nextIdx };
-          bumpModelsRev();
-          renderModels();
+          openModelMenu(menuKey, 'keyboard', { kind: 'option', key: menuKey, index: nextIdx });
         } else if (ev.key === 'Escape' && isOpen) {
           if (typeof ev.preventDefault === 'function') ev.preventDefault();
           closeModelMenu(true);
@@ -2053,24 +2180,35 @@ const CospanBoard = (function () {
         pendingModelFocus.kind === 'trigger' &&
         pendingModelFocus.key === menuKey
       ) {
-        focusSafe(trigger);
+        deferredFocusEl = trigger;
       }
 
-      const effortBox = buildEffortControl(
-        tr,
-        targetId,
-        kind,
-        kindLabel,
-        chosen.efforts || [],
-        currentEffort
-      );
-
-      line.dataset.open = String(isOpen);
-      line.dataset.hasEfforts = String((chosen.efforts || []).length > 0);
-      line.appendChild(modelWrap);
-
       if (isOpen) {
-        openModelLineEl = line;
+        const popover = el('div', 'cospan-model-popover');
+        popover.dataset.cospanHost = host;
+        const explicitTheme =
+          (root.dataset && root.dataset.cospanTheme) ||
+          (typeof document !== 'undefined' &&
+            document.documentElement &&
+            document.documentElement.dataset &&
+            document.documentElement.dataset.cospanTheme) ||
+          '';
+        if (explicitTheme) popover.dataset.cospanTheme = explicitTheme;
+
+        if (hasEfforts) {
+          popover.appendChild(
+            buildEffortControl(
+              tr,
+              targetId,
+              kind,
+              kindLabel,
+              efforts,
+              currentEffort,
+              triggerEffortEl
+            )
+          );
+        }
+
         const listbox = buildModelListbox(
           targetId,
           choices,
@@ -2079,8 +2217,9 @@ const CospanBoard = (function () {
           listboxId,
           `${targetId} ${kindLabel}`,
           (nextValue) => {
-            state.openModelMenu = null;
-            openModelLineEl = null;
+            state.openMenuKey = null;
+            openMenuSource = null;
+            removePopover();
             syncModelMenuListeners();
             pendingModelFocus = { kind: 'trigger', key: menuKey };
             if (nextValue !== effectiveModel) {
@@ -2091,10 +2230,22 @@ const CospanBoard = (function () {
             }
           }
         );
-        line.appendChild(listbox);
+        popover.appendChild(listbox);
+
+        if (canPortalPopover(trigger)) {
+          popover.dataset.portal = 'true';
+          document.body.appendChild(popover);
+        } else {
+          popover.dataset.portal = 'false';
+          modelWrap.appendChild(popover);
+        }
+        openTriggerEl = trigger;
+        openPopoverEl = popover;
       }
 
-      line.appendChild(effortBox);
+      line.dataset.open = String(isOpen);
+      line.dataset.hasEfforts = String(hasEfforts);
+      line.appendChild(modelWrap);
 
       return line;
     }
@@ -2113,7 +2264,7 @@ const CospanBoard = (function () {
       modelSection.hidden = !available;
       if (!available) return;
 
-      const sig = `${state.lang}|${state.modelsExpanded}|${state.modelsLoading}|${state.modelsError}|${state.modelsNotice}|${state.modelsNoticeTone}|${state.openModelMenu || ''}|${state.modelsRenderRev}`;
+      const sig = `${state.lang}|${state.modelsExpanded}|${state.modelsLoading}|${state.modelsError}|${state.modelsNotice}|${state.modelsNoticeTone}|${state.openMenuKey || ''}|${state.modelsRenderRev}`;
       if (sig === lastModelsSig) return;
       lastModelsSig = sig;
 
@@ -2128,12 +2279,20 @@ const CospanBoard = (function () {
       modelNotice.dataset.tone = state.modelsNoticeTone || 'ok';
       modelNotice.dataset.seq = String(state.lastSavedSeq);
       modelNotice.hidden = !state.modelsExpanded || !state.modelsNotice;
+
+      removePopover();
+      deferredFocusEl = null;
+
       if (!state.modelsExpanded) {
+        if (state.openMenuKey) {
+          state.openMenuKey = null;
+          openMenuSource = null;
+          syncModelMenuListeners();
+        }
         pendingModelFocus = null;
         return;
       }
 
-      openModelLineEl = null;
       modelBody.textContent = '';
       if (state.modelsLoading) {
         const loadingEl = el('div', 'cospan-model-hint', tr.modelsLoading);
@@ -2185,26 +2344,9 @@ const CospanBoard = (function () {
         if (headMeta.children.length) headTop.appendChild(headMeta);
         head.appendChild(headTop);
 
-        const models = Array.isArray(info.models) ? info.models : [];
-        const effectiveItems = buildEffectiveModelItems(tr, targetDefaults, models);
-        if (effectiveItems.length) {
-          const effWrap = el('div', 'cospan-model-effective cospan-mono');
-          effWrap.title = effectiveItems
-            .map((it) => (it.prefix ? `${it.prefix}: ${it.value}` : it.value))
-            .join(' · ');
-          for (const item of effectiveItems) {
-            const effLine = el('span', 'cospan-model-effective-item');
-            if (item.prefix) {
-              effLine.appendChild(el('span', 'cospan-model-effective-prefix', item.prefix));
-            }
-            effLine.appendChild(el('span', 'cospan-model-effective-value', item.value));
-            effWrap.appendChild(effLine);
-          }
-          head.appendChild(effWrap);
-        }
-
         row.appendChild(head);
 
+        const models = Array.isArray(info.models) ? info.models : [];
         if (!models.length) {
           const emptyHint = el(
             'div',
@@ -2228,6 +2370,17 @@ const CospanBoard = (function () {
         const emptyEl = el('div', 'cospan-model-hint', tr.modelsEmpty);
         emptyEl.dataset.state = 'empty';
         modelBody.appendChild(emptyEl);
+      }
+      if (state.openMenuKey && !openPopoverEl) {
+        state.openMenuKey = null;
+        openMenuSource = null;
+        syncModelMenuListeners();
+      } else if (openPopoverEl && openTriggerEl && openPopoverEl.dataset.portal === 'true') {
+        positionPopover(openPopoverEl, openTriggerEl);
+      }
+      if (deferredFocusEl) {
+        focusSafe(deferredFocusEl);
+        deferredFocusEl = null;
       }
       pendingModelFocus = null;
     }
@@ -2578,8 +2731,9 @@ const CospanBoard = (function () {
       },
       destroy() {
         state.destroyed = true;
-        state.openModelMenu = null;
-        openModelLineEl = null;
+        state.openMenuKey = null;
+        openMenuSource = null;
+        removePopover();
         syncModelMenuListeners();
         stopTimers();
         if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
