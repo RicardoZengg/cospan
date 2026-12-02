@@ -1786,7 +1786,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
   height: 100%;
   width: calc(6.5px + var(--cospan-effort-ratio, 0) * (100% - 13px));
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(106, 155, 204, 0.32) 0%, var(--cospan-blue) 100%);
+  background: linear-gradient(90deg, rgba(106, 155, 204, 0.5) 0%, var(--cospan-blue) 100%);
   transition:
     width 0.1s ease,
     opacity 0.12s ease;
