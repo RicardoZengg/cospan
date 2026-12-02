@@ -123,10 +123,10 @@ window.__ModuleLoader__.load({
     --dsw-alias-bg-overlay,
     var(--dsw-alias-bg-layer-2, var(--background, #ffffff))
   );
-  --cospan-popover-border: var(--dsw-alias-border-l1, rgba(31, 35, 40, 0.09));
-  --cospan-popover-shadow: 0 10px 32px rgba(20, 20, 19, 0.16), 0 2px 8px rgba(20, 20, 19, 0.08);
-  --cospan-effort-rail: var(--dsw-alias-interactive-bg-hover, rgba(31, 35, 40, 0.065));
-  --cospan-effort-tick: rgba(31, 35, 40, 0.22);
+  --cospan-popover-border: rgba(31, 35, 40, 0.16);
+  --cospan-popover-shadow: 0 10px 32px rgba(20, 20, 19, 0.2), 0 2px 8px rgba(20, 20, 19, 0.1);
+  --cospan-effort-rail: rgba(31, 35, 40, 0.11);
+  --cospan-effort-tick: rgba(31, 35, 40, 0.38);
   --cospan-effort-knob-bg: var(--dsw-static-neutral-bluish-00, #ffffff);
   --cospan-effort-knob-muted: var(--dsw-alias-bg-layer-1, #f3f4f6);
   --cospan-effort-knob-shadow: 0 1px 3px rgba(20, 20, 19, 0.28), 0 0 0 1px rgba(20, 20, 19, 0.06);
@@ -203,8 +203,8 @@ body[data-ds-dark-theme] .cospan-model-popover,
   );
   --cospan-popover-border: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.11));
   --cospan-popover-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
-  --cospan-effort-rail: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
-  --cospan-effort-tick: rgba(255, 255, 255, 0.24);
+  --cospan-effort-rail: rgba(255, 255, 255, 0.14);
+  --cospan-effort-tick: rgba(255, 255, 255, 0.42);
   --cospan-effort-knob-bg: var(--dsw-static-neutral-bluish-00, #ececf0);
   --cospan-effort-knob-muted: #4b4b52;
   --cospan-effort-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
@@ -253,8 +253,8 @@ body[data-ds-dark-theme] .cospan-model-popover,
     --cospan-popover-bg: var(--background, #232327);
     --cospan-popover-border: rgba(255, 255, 255, 0.11);
     --cospan-popover-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45);
-    --cospan-effort-rail: rgba(255, 255, 255, 0.08);
-    --cospan-effort-tick: rgba(255, 255, 255, 0.24);
+    --cospan-effort-rail: rgba(255, 255, 255, 0.14);
+    --cospan-effort-tick: rgba(255, 255, 255, 0.42);
     --cospan-effort-knob-bg: #ececf0;
     --cospan-effort-knob-muted: #4b4b52;
     --cospan-effort-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
@@ -1812,6 +1812,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
   height: 24px;
   border-radius: 8px;
   background: var(--cospan-effort-rail);
+  box-shadow: inset 0 0 0 1px rgba(31, 35, 40, 0.07);
   overflow: hidden;
   pointer-events: none;
 }
@@ -1820,7 +1821,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
   height: 100%;
   width: calc(7.5px + var(--cospan-effort-ratio, 0) * (100% - 15px));
   border-radius: 8px 0 0 8px;
-  background: linear-gradient(90deg, rgba(106, 155, 204, 0.14) 0%, rgba(106, 155, 204, 0.44) 100%);
+  background: linear-gradient(90deg, #74a9de 0%, #3a7bc0 100%);
   transition:
     width 0.12s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.12s ease,
@@ -1828,12 +1829,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 }
 
 .cospan-effort-track[data-apex='true'] .cospan-effort-fill {
-  background: linear-gradient(
-    90deg,
-    rgba(106, 155, 204, 0.04) 4%,
-    rgba(106, 155, 204, 0.38) 54%,
-    var(--cospan-blue) 100%
-  );
+  background: linear-gradient(90deg, #4e8fd0 4%, #2f6fb0 54%, #1f5c9e 100%);
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-fill {
