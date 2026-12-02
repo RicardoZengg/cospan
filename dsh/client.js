@@ -138,7 +138,7 @@ window.__ModuleLoader__.load({
 
   --cospan-blue: #6a9bcc;
   --cospan-blue-ink: #4a7cab;
-  --cospan-effort-accent: #7c5cd6;
+  --cospan-effort-accent: #8b5cf6;
   --cospan-blue-tint: rgba(106, 155, 204, 0.14);
   --cospan-qa-well: rgba(31, 35, 40, 0.035);
   --cospan-qa-sheet: #ffffff;
@@ -217,7 +217,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 
   --cospan-blue: #6a9bcc;
   --cospan-blue-ink: #8fb8e0;
-  --cospan-effort-accent: #b39dfa;
+  --cospan-effort-accent: #c4b5fd;
   --cospan-blue-tint: rgba(106, 155, 204, 0.16);
   --cospan-qa-well: rgba(0, 0, 0, 0.2);
   --cospan-qa-sheet: rgba(255, 255, 255, 0.045);
@@ -267,7 +267,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
     --cospan-border-strong: rgba(255, 255, 255, 0.16);
     --cospan-blue: #6a9bcc;
     --cospan-blue-ink: #8fb8e0;
-    --cospan-effort-accent: #b39dfa;
+    --cospan-effort-accent: #c4b5fd;
     --cospan-blue-tint: rgba(106, 155, 204, 0.16);
     --cospan-qa-well: rgba(0, 0, 0, 0.2);
     --cospan-qa-sheet: rgba(255, 255, 255, 0.045);
@@ -1824,7 +1824,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
   height: 100%;
   width: calc(7.5px + var(--cospan-effort-ratio, 0) * (100% - 15px));
   border-radius: 8px 0 0 8px;
-  background: linear-gradient(90deg, #4b8fd4 0%, #1f5c9e 100%);
+  background: linear-gradient(90deg, #7cc0f5 0%, #2f7fe0 100%);
   transition:
     width 0.12s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.12s ease,
@@ -1832,7 +1832,7 @@ body[data-ds-dark-theme] .cospan-model-popover,
 }
 
 .cospan-effort-track[data-apex='true'] .cospan-effort-fill {
-  background: linear-gradient(90deg, #3d7fc6 4%, #1f5c9e 54%, #164a80 100%);
+  background: linear-gradient(90deg, #5aa4ee 4%, #2f7fe0 54%, #1f66c4 100%);
 }
 
 .cospan-effort-track[data-inherit='true'] .cospan-effort-fill {
